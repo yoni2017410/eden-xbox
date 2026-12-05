@@ -13,7 +13,7 @@ on:
     paths-ignore: ["docs/**", "**/*.md"]
   # The fork's working branches build on every push and always produce a test appx.
   push:
-    branches: [xbox-base, nx2-xbox]
+    branches: [xbox-base, nx2-xbox, nx2-merge-wip]
     paths-ignore: ["docs/**", "**/*.md"]
   workflow_dispatch:
     inputs:

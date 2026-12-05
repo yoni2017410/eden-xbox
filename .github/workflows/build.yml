@@ -213,7 +213,7 @@ jobs:
         shell: pwsh
         run: >
           tools/xbox/ci-run-logged.ps1 -Log build.log -Command
-          "tools\xbox\build-env.bat cmake --build --preset uwp-x64 --target jadyx"
+          "tools\xbox\build-env.bat cmake --build --preset uwp-x64 --target jadyx -- -k 0"
 
       - name: Upload build logs
         if: failure()

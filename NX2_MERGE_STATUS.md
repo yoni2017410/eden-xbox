@@ -44,77 +44,24 @@ Work branch: `nx2-merge-wip`. It holds an **unfinished** merge of `Djihads80/Egl
 - `src/dynarmic/*`: ARMv8.1–8.5 decoder additions vs the Xbox W^X JIT.
 - `src/shader_recompiler/*`: Ampere SM86 lowering vs the Xbox D3D12 profile.
 
-## Remaining files (73 files, 246 hunks)
-- [ ] `src/dynarmic/src/dynarmic/CMakeLists.txt` (1 hunks)
-- [ ] `src/dynarmic/src/dynarmic/backend/block_range_information.cpp` (3 hunks)
-- [ ] `src/dynarmic/src/dynarmic/backend/block_range_information.h` (2 hunks)
-- [ ] `src/dynarmic/src/dynarmic/backend/x64/a32_emit_x64.cpp` (3 hunks)
-- [ ] `src/dynarmic/src/dynarmic/backend/x64/a64_emit_x64.cpp` (2 hunks)
-- [ ] `src/dynarmic/src/dynarmic/backend/x64/a64_emit_x64.h` (1 hunks)
-- [ ] `src/dynarmic/src/dynarmic/backend/x64/a64_emit_x64_memory.cpp` (1 hunks)
-- [ ] `src/dynarmic/src/dynarmic/backend/x64/a64_interface.cpp` (3 hunks)
-- [ ] `src/dynarmic/src/dynarmic/backend/x64/block_of_code.cpp` (2 hunks)
-- [ ] `src/dynarmic/src/dynarmic/backend/x64/emit_x64.cpp` (2 hunks)
-- [ ] `src/dynarmic/src/dynarmic/backend/x64/emit_x64.h` (1 hunks)
-- [ ] `src/dynarmic/src/dynarmic/backend/x64/emit_x64_vector.cpp` (1 hunks)
-- [ ] `src/dynarmic/src/dynarmic/interface/exclusive_monitor.h` (1 hunks)
-- [ ] `src/shader_recompiler/CMakeLists.txt` (1 hunks)
-- [ ] `src/shader_recompiler/backend/glasm/emit_glasm_memory.cpp` (1 hunks)
-- [ ] `src/shader_recompiler/backend/glsl/emit_glsl_atomic.cpp` (1 hunks)
-- [ ] `src/shader_recompiler/backend/glsl/emit_glsl_instructions.h` (1 hunks)
-- [ ] `src/shader_recompiler/backend/spirv/emit_spirv_atomic.cpp` (2 hunks)
-- [ ] `src/shader_recompiler/backend/spirv/emit_spirv_instructions.h` (2 hunks)
-- [ ] `src/shader_recompiler/backend/spirv/emit_spirv_special.cpp` (3 hunks)
-- [ ] `src/shader_recompiler/backend/spirv/emit_spirv_undefined.cpp` (2 hunks)
-- [ ] `src/shader_recompiler/backend/spirv/emit_spirv_warp.cpp` (1 hunks)
-- [ ] `src/shader_recompiler/backend/spirv/spirv_emit_context.cpp` (11 hunks)
-- [ ] `src/shader_recompiler/backend/spirv/spirv_emit_context.h` (3 hunks)
-- [ ] `src/shader_recompiler/environment.h` (2 hunks)
-- [ ] `src/shader_recompiler/frontend/ir/ir_emitter.cpp` (1 hunks)
-- [ ] `src/shader_recompiler/frontend/ir/ir_emitter.h` (1 hunks)
-- [ ] `src/shader_recompiler/frontend/ir/opcodes.cpp` (2 hunks)
-- [ ] `src/shader_recompiler/frontend/ir/opcodes.h` (2 hunks)
-- [ ] `src/shader_recompiler/frontend/ir/program.h` (1 hunks)
-- [ ] `src/shader_recompiler/frontend/maxwell/translate/impl/atomic_operations_global_memory.cpp` (2 hunks)
-- [ ] `src/shader_recompiler/frontend/maxwell/translate_program.cpp` (1 hunks)
-- [ ] `src/shader_recompiler/ir_opt/global_memory_to_storage_buffer_pass.cpp` (2 hunks)
-- [ ] `src/shader_recompiler/ir_opt/passes.h` (1 hunks)
-- [ ] `src/shader_recompiler/ir_opt/texture_pass.cpp` (10 hunks)
-- [ ] `src/shader_recompiler/shader_info.h` (5 hunks)
-- [ ] `src/video_core/CMakeLists.txt` (1 hunks)
-- [ ] `src/video_core/buffer_cache/buffer_cache.h` (33 hunks)
-- [ ] `src/video_core/buffer_cache/buffer_cache_base.h` (6 hunks)
-- [ ] `src/video_core/dma_pusher.cpp` (10 hunks)
-- [ ] `src/video_core/dma_pusher.h` (1 hunks)
-- [ ] `src/video_core/engines/engine_upload.h` (1 hunks)
-- [ ] `src/video_core/engines/fermi_2d.cpp` (1 hunks)
-- [ ] `src/video_core/engines/kepler_compute.cpp` (2 hunks)
-- [ ] `src/video_core/engines/maxwell_3d.cpp` (6 hunks)
-- [ ] `src/video_core/engines/maxwell_3d.h` (2 hunks)
-- [ ] `src/video_core/engines/maxwell_dma.cpp` (3 hunks)
-- [ ] `src/video_core/engines/puller.cpp` (1 hunks)
-- [ ] `src/video_core/fence_manager.h` (5 hunks)
-- [ ] `src/video_core/gpu.cpp` (4 hunks)
-- [ ] `src/video_core/gpu_thread.cpp` (5 hunks)
-- [ ] `src/video_core/host1x/gpu_device_memory_manager.cpp` (1 hunks)
-- [ ] `src/video_core/host1x/syncpoint_manager.cpp` (1 hunks)
-- [ ] `src/video_core/host_shaders/CMakeLists.txt` (1 hunks)
-- [ ] `src/video_core/host_shaders/astc_decoder.comp` (1 hunks)
-- [ ] `src/video_core/macro.cpp` (2 hunks)
-- [ ] `src/video_core/memory_manager.cpp` (6 hunks)
-- [ ] `src/video_core/query_cache/query_cache.h` (2 hunks)
-- [ ] `src/video_core/query_cache/query_cache_base.h` (1 hunks)
-- [ ] `src/video_core/shader_cache.cpp` (2 hunks)
-- [ ] `src/video_core/shader_cache.h` (1 hunks)
-- [ ] `src/video_core/shader_environment.cpp` (5 hunks)
-- [ ] `src/video_core/shader_environment.h` (2 hunks)
-- [ ] `src/video_core/shader_notify.h` (1 hunks)
-- [ ] `src/video_core/texture_cache/descriptor_table.h` (1 hunks)
-- [ ] `src/video_core/texture_cache/image_info.h` (2 hunks)
-- [ ] `src/video_core/texture_cache/image_view_base.cpp` (1 hunks)
-- [ ] `src/video_core/texture_cache/texture_cache.h` (31 hunks)
-- [ ] `src/video_core/texture_cache/util.cpp` (8 hunks)
-- [ ] `src/video_core/texture_cache/util.h` (1 hunks)
-- [ ] `src/video_core/textures/astc.h` (1 hunks)
-- [ ] `src/video_core/textures/decoders.cpp` (11 hunks)
-- [ ] `src/video_core/textures/decoders.h` (2 hunks)
+## Done in session 3
+All conflict markers are resolved (shader_recompiler, video_core, then a merge of `nx2-xbox` for the
+Berry branding and upstream fixes). Jadyx stays the base; Eglantine's Switch 2 work is merged in.
+Main choices:
+- Global memory (SPIR-V): Eglantine's routing; Xbox word-at-a-time path kept when descriptor
+  aliasing is off (D3D12).
+- Native tiling (Switch 2 GOBs): CPU swizzles take `native_tiling` plus the Xbox `linear_pitch` /
+  `origin_z`; the D3D12 ASTC, BCn and block-linear unswizzle shaders take it too.
+- DMA pusher, GPU thread: Eglantine (GPU split, front runs); Xbox register/cbuf runs kept for
+  Switch 1 work, Xbox exception observer and Permafrost memory thread kept.
+- Fence manager: Eglantine batching and skipped empty fences, Xbox early syncpoints, strict
+  semaphore order and guest-visible counts.
+- Buffer cache: Eglantine downloads (pending_download_ranges), read traps, bind memo; Xbox CPU
+  write tracking (MarkCpuWritten), checkpoint readback, request limit, GpuWrittenPages.
+- Texture cache: Xbox GC (backend policy), checkpoint, render target inheritance, upload row
+  layout; Eglantine sparse/layer uploads, batched downloads, clear-overwritten targets.
+
+## Next
+- Build on CI (`nx2-merge-wip` now builds on push, with `-k 0` to list every error).
+- D3D12 runtime: Eglantine handle programs (textures read from storage buffers) and task/mesh
+  shaders have no D3D12 path yet.
