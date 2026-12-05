@@ -7,12 +7,9 @@
 // SPDX-FileCopyrightText: Copyright 2023 yuzu Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
-<<<<<<< HEAD
 #include <mutex>
 #include <unordered_map>
-=======
 #include <utility>
->>>>>>> eglantine/nx2
 
 #include "common/scope_exit.h"
 
@@ -520,7 +517,6 @@ Result ServerManager::OnDeferralEvent() {
     R_SUCCEED();
 }
 
-<<<<<<< HEAD
 std::shared_ptr<SessionRequestManager> ServerManager::FindSessionManager(
     const Kernel::KServerSession* session) {
     std::scoped_lock lk{g_session_directory_mutex};
@@ -531,7 +527,8 @@ std::shared_ptr<SessionRequestManager> ServerManager::FindSessionManager(
 std::vector<std::string> ServerManager::PulsePortNames() {
     std::scoped_lock lk{m_deferred_list_mutex};
     return m_port_names;
-=======
+}
+
 void ServerManager::RetireDeferredRequest(Session* session) {
     // The client closed the session, so the request is never retried: its handler forgets it,
     // the client gets the session closed as the result, and the session goes.
@@ -543,7 +540,6 @@ void ServerManager::RetireDeferredRequest(Session* session) {
     server_session->SendReplyHLE(m_system.Kernel(), true);
 
     this->DestroySession(session);
->>>>>>> eglantine/nx2
 }
 
 void ServerManager::DestroySession(Session* session) {

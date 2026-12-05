@@ -31,15 +31,12 @@ class ServiceThread;
 
 namespace Service {
 
-<<<<<<< HEAD
 /// Logs every guest service request (service, command, thread, buffers, result) for `window`
 /// from now. Used to see what an online game asks for in the moments before it breaks.
 void StartIpcTrace(u32 window_ms);
-=======
 namespace KernelHelpers {
 class ServiceContext;
 }
->>>>>>> eglantine/nx2
 
 namespace FileSystem {
 class FileSystemController;

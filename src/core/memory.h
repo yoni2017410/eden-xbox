@@ -495,17 +495,16 @@ public:
     void RasterizerMarkRegionCached(Common::ProcessAddress vaddr, u64 size, bool cached);
 
     /**
-<<<<<<< HEAD
      * jit_read_table: the GPU may have written the memory backing this range, so guest loads
      * from it take the memory callbacks again (Common::PageTable::SetJitReadTable).
      */
     void RasterizerMarkRegionGpuWritten(Common::ProcessAddress vaddr, u64 size);
-=======
+
+    /**
      * Makes the next guest read of each rasterizer cached page in the range take the slow path
      * (fastmem only), so that the read reaches the GPU's reactive flush once.
      */
     void RasterizerArmReadTraps(Common::ProcessAddress vaddr, u64 size);
->>>>>>> eglantine/nx2
 
     /**
      * Marks each page within the specified address range as debug or non-debug.

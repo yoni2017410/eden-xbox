@@ -94,7 +94,7 @@ SessionRequestHandlerPtr IAudioRendererManager::PulseRestore(std::string_view ki
     if (session_id == -1) throw std::invalid_argument("Pulse: audren:u has no free session");
     // No transfer memory: the renderer works in host memory, and the guest's copy of the
     // buffer is already restored.
-    auto renderer = std::make_shared<IAudioRenderer>(system, *impl, parameter, nullptr,
+    auto renderer = std::make_shared<IAudioRenderer>(system, impl, parameter, nullptr,
                                                      transfer_memory_size, restore.process,
                                                      aruid, session_id);
     renderer->PulseApply(in);

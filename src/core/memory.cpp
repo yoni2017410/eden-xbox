@@ -11,11 +11,8 @@
 #include <atomic>
 #include <chrono>
 #include <algorithm>
-<<<<<<< HEAD
 #include <atomic>
-=======
 #include <cstdint>
->>>>>>> eglantine/nx2
 #include <cstring>
 #include <cstdlib>
 #include <mutex>
@@ -58,14 +55,11 @@
 
 namespace Core::Memory {
 
-<<<<<<< HEAD
 thread_local u64 g_unmapped_access{};
-=======
 u32& UnmappedReadFlag() {
     thread_local u32 flag{};
     return flag;
 }
->>>>>>> eglantine/nx2
 
 static inline bool AddressSpaceContains(const Common::PageTable& table, const Common::ProcessAddress addr, const std::size_t size) {
     const Common::ProcessAddress max_addr = 1ULL << table.GetAddressSpaceBits();
@@ -350,35 +344,10 @@ struct Memory::Impl {
     }
 
     [[nodiscard]] inline const u8* GetSpan(const VAddr addr, const std::size_t size) const noexcept {
-<<<<<<< HEAD
         return IsHostSpan(addr, size) ? GetPointerSilent(addr) : nullptr;
     }
     [[nodiscard]] inline u8* GetSpan(const VAddr addr, const std::size_t size) noexcept {
         return IsHostSpan(addr, size) ? GetPointerSilent(addr) : nullptr;
-=======
-        const auto first = current_page_table->entries[addr >> YUZU_PAGEBITS].Block();
-        const auto last = current_page_table->entries[(addr + size) >> YUZU_PAGEBITS].Block();
-        if (Common::PageTable::PageEntryData::CanFastSpan(first, last)) {
-            return GetPointerSilent(addr);
-        }
-        if (first != Common::PageTable::PageEntryData::INVALID_BLOCK_ID &&
-            last != Common::PageTable::PageEntryData::INVALID_BLOCK_ID) {
-            return nullptr;
-        }
-        return GetContiguousSpan(addr, size);
-    }
-    [[nodiscard]] inline u8* GetSpan(const VAddr addr, const std::size_t size) noexcept {
-        const auto first = current_page_table->entries[addr >> YUZU_PAGEBITS].Block();
-        const auto last = current_page_table->entries[(addr + size) >> YUZU_PAGEBITS].Block();
-        if (Common::PageTable::PageEntryData::CanFastSpan(first, last)) {
-            return GetPointerSilent(addr);
-        }
-        if (first != Common::PageTable::PageEntryData::INVALID_BLOCK_ID &&
-            last != Common::PageTable::PageEntryData::INVALID_BLOCK_ID) {
-            return nullptr;
-        }
-        return GetContiguousSpan(addr, size);
->>>>>>> eglantine/nx2
     }
 
     bool WriteBlockImpl(const Common::ProcessAddress addr, const void* buffer, const std::size_t size, bool unsafe) {
@@ -826,7 +795,6 @@ struct Memory::Impl {
             ASSERT_MSG(type != Common::PageType::Memory,
                        "Mapping memory page without a pointer @ {:016x}", base * YUZU_PAGESIZE);
 
-<<<<<<< HEAD
             // Remove the JIT pointer first so a concurrent access falls back instead of observing
             // a stale host pointer while the metadata entry is being cleared.
             page_table.jit_entries.ZeroRegion(base, end);
@@ -836,40 +804,6 @@ struct Memory::Impl {
             }
             page_table.entries.ZeroRegion(base, end);
         } else {
-=======
-            last_mapped_table = nullptr;
-            page_table.entries.ZeroRegion(base, end);
-        } else if (base != end) {
-            const u64 first_host_ptr =
-                reinterpret_cast<u64>(system.DeviceMemory().GetPointer<u8>(target)) -
-                (base << YUZU_PAGEBITS);
-            u16 current_block = Common::PageTable::PageEntryData::INVALID_BLOCK_ID;
-            if (last_mapped_table == &page_table && base == last_mapped_end &&
-                first_host_ptr == last_mapped_host_ptr &&
-                last_mapped_block != Common::PageTable::PageEntryData::INVALID_BLOCK_ID) {
-                current_block = last_mapped_block;
-                last_mapped_end = end;
-            } else {
-                u64 mapping_id = block_count.load(std::memory_order_relaxed);
-                constexpr u64 exhausted_count =
-                    u64{Common::PageTable::PageEntryData::INVALID_BLOCK_ID} + 1;
-                while (mapping_id < exhausted_count &&
-                       !block_count.compare_exchange_weak(mapping_id, mapping_id + 1,
-                                                          std::memory_order_relaxed)) {
-                }
-                current_block =
-                    Common::PageTable::PageEntryData::BlockIdForMapping(mapping_id);
-                if (mapping_id == Common::PageTable::PageEntryData::INVALID_BLOCK_ID) {
-                    LOG_WARNING(HW_Memory,
-                                "Page table block ids are exhausted; validating spans page by page");
-                }
-                last_mapped_table = &page_table;
-                last_mapped_end = end;
-                last_mapped_host_ptr = first_host_ptr;
-                last_mapped_block = current_block;
-            }
-
->>>>>>> eglantine/nx2
             page_table.entries.CommitRegion(base, end);
             page_table.jit_entries.CommitRegion(base, end);
             CommitJitRead(page_table, base, end);
@@ -979,7 +913,6 @@ struct Memory::Impl {
     inline T Read(Common::ProcessAddress vaddr) noexcept requires(std::is_trivially_copyable_v<T>) {
         const u64 addr = GetInteger(vaddr);
         if (auto const ptr = GetPointerImpl(addr, [addr]() {
-<<<<<<< HEAD
             static Common::LogThrottle throttle;
             if (const u64 n = throttle.Next()) {
                 LOG_ERROR(HW_Memory, "Unmapped Read{} @ {:#016x}{}", sizeof(T) * 8, addr,
@@ -992,17 +925,6 @@ struct Memory::Impl {
             }
         }, [&](u8* host_ptr) {
             HandleRasterizerDownload(addr, sizeof(T), host_ptr);
-=======
-            // A guest spinning on a bad pointer reads unmapped memory tens of thousands of times
-            // a second: keep the first ones and then a sample.
-            static std::atomic<u64> unmapped_reads{};
-            if (const u64 count = unmapped_reads.fetch_add(1); count < 1000 || count % 100000 == 0) {
-                LOG_ERROR(HW_Memory, "Unmapped Read{} @ {:#016x} (#{})", sizeof(T) * 8, addr, count);
-            }
-            ++UnmappedReadFlag();
-        }, [&]() {
-            HandleRasterizerDownload(addr, sizeof(T));
->>>>>>> eglantine/nx2
         }); ptr) [[likely]] {
             // It may be tempting to rewrite this particular section to use "reinterpret_cast";
             // afterall, it's trivially copyable so surely it can be copied ov- Alignment.
@@ -1083,7 +1005,6 @@ struct Memory::Impl {
             return;
         }
         auto& current_area = rasterizer_read_areas[core];
-<<<<<<< HEAD
         // jit_read_table=check: a slow load the load table would have done inline must read memory
         // no cache holds GPU data for.
         bool inline_read = false;
@@ -1095,13 +1016,6 @@ struct Memory::Impl {
                                   .Load() != 0;
         }
         const u64 epoch = VideoCore::DownloadAreaEpoch();
-=======
-        if (const u64 generation = read_trap_generation.load(std::memory_order_acquire);
-            read_area_generations[core] != generation) {
-            current_area = {};
-            read_area_generations[core] = generation;
-        }
->>>>>>> eglantine/nx2
         gpu_device_memory->ApplyOpOnPointer(p, scratch_buffers[core], [&](DAddr address) {
             const DAddr end_address = address + size;
             if (inline_read) {
@@ -1114,26 +1028,15 @@ struct Memory::Impl {
                 end_address <= current_area.end_address) [[likely]] {
                 return;
             }
-<<<<<<< HEAD
             const CpuProfile::CallbackTimer flush_timer{core, false};
-=======
-            DisarmReadTraps(v_address, size);
->>>>>>> eglantine/nx2
             current_area = system.GPU().OnCPURead(address, size);
             current_area.epoch = epoch;
         });
     }
 
-<<<<<<< HEAD
     void HandleRasterizerWrite(VAddr v_address, size_t size, const u8* resolved = nullptr) {
         const auto* p = resolved ? resolved : GetPointerImpl(
             v_address, []() {}, [](u8*) {});
-=======
-    void HandleRasterizerWrite(VAddr v_address, size_t size) {
-        VideoCommon::Nx2Spikes::Note(VideoCommon::Nx2Spikes::Event::CpuWriteSlowPath, {}, size);
-        const auto* p = GetPointerImpl(
-            v_address, []() {}, []() {});
->>>>>>> eglantine/nx2
         constexpr size_t sys_core = Core::Hardware::NUM_CPU_CORES - 1;
         const size_t core = (std::min)(system.GetCurrentHostThreadID(),
                                      sys_core); // any other calls threads go to syscore.
@@ -1238,14 +1141,6 @@ struct Memory::Impl {
 #else
     Common::HostMemory* host_buffer{};
 #endif
-<<<<<<< HEAD
-=======
-    std::atomic<u64> block_count = 0;
-    const Common::PageTable* last_mapped_table{};
-    u64 last_mapped_end{};
-    u64 last_mapped_host_ptr{};
-    u16 last_mapped_block{Common::PageTable::PageEntryData::INVALID_BLOCK_ID};
->>>>>>> eglantine/nx2
 };
 
 Memory::Memory(Core::System& system_) : system{system_} {
@@ -1439,13 +1334,12 @@ void Memory::RasterizerMarkRegionCached(Common::ProcessAddress vaddr, u64 size, 
     impl->RasterizerMarkRegionCached(GetInteger(vaddr), size, cached);
 }
 
-<<<<<<< HEAD
 void Memory::RasterizerMarkRegionGpuWritten(Common::ProcessAddress vaddr, u64 size) {
     impl->RasterizerMarkRegionGpuWritten(GetInteger(vaddr), size);
-=======
+}
+
 void Memory::RasterizerArmReadTraps(Common::ProcessAddress vaddr, u64 size) {
     impl->RasterizerArmReadTraps(GetInteger(vaddr), size);
->>>>>>> eglantine/nx2
 }
 
 void Memory::MarkRegionDebug(Common::ProcessAddress vaddr, u64 size, bool debug) {

@@ -9,10 +9,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <chrono>
-<<<<<<< HEAD
-=======
 #include <cstdlib>
->>>>>>> eglantine/nx2
 #include <cstring>
 #include <limits>
 #include <mutex>
@@ -34,11 +31,8 @@
 #elif defined(_WIN32)
 #include <windows.h>
 #include "common/string_util.h"
-<<<<<<< HEAD
 #include "common/windows/cpu_pin.h"
-=======
 #include "common/windows/cpu_layout.h"
->>>>>>> eglantine/nx2
 #include "common/windows/timer_resolution.h"
 #include "common/windows/timed_wait_profile.h"
 #ifdef _MSC_VER
@@ -1127,7 +1121,6 @@ void PollThreadPolicies() {
 }
 
 #ifdef _WIN32
-<<<<<<< HEAD
 namespace {
 
 std::atomic<bool> precise_timer_sleeps{true};
@@ -1181,38 +1174,9 @@ bool Event::WaitFor(const std::chrono::nanoseconds time) {
             auto made = std::make_unique<Windows::PreciseTimer>();
             if (made->IsValid()) {
                 timer = std::move(made);
-=======
-    auto const& caps = Common::g_cpu_caps;
-    const auto deadline = EventWaitDeadline(
-        std::chrono::duration_cast<std::chrono::nanoseconds>(
-            std::chrono::steady_clock::now().time_since_epoch()), time);
-    const auto remaining = [deadline] {
-        return deadline - std::chrono::duration_cast<std::chrono::nanoseconds>(
-                              std::chrono::steady_clock::now().time_since_epoch());
-    };
-    const u64 ticks_per_second = Common::g_wall_clock.NsToTicks(std::chrono::seconds{1});
-    if (caps.monitorx) {
-        while (true) {
-            // Armed monitor, as per manual, MWAITX must be conditional if the condition isn't satisfied
-            // to prevent a race condition.
-            _mm_monitorx(reinterpret_cast<u64*>(std::addressof(is_set)), 0, 0);
-            if (!is_set.load()) {
-                const u32 cycles = MwaitxTimeoutCycles(remaining(), ticks_per_second);
-                if (cycles != 0) {
-                    // See here: https://github.com/torvalds/linux/blob/948a64995aca6820abefd17f1a4258f5835c5ad9/arch/x86/lib/delay.c#L93
-                    // MWAITX accepts a 32-bit input timer which determines the total number of cycles to wait for
-                    // NOT THE TOTAL ABSOLUTE TSC VALUE, it's just a delta
-                    // BIT[1] = use a timer
-                    // Hint = 0: Use C1 state when sleepy (means slower wakeup but better savings)
-                    _mm_mwaitx(1 << 1, 0u, cycles);
-                    continue;
-                } else
-                    return false; //timeout
->>>>>>> eglantine/nx2
             }
         }
     }
-<<<<<<< HEAD
     if (timer) {
         const s64 cap = precise_timer_spin_cap.load(std::memory_order_relaxed);
         const auto margin = [&] {
@@ -1224,24 +1188,6 @@ bool Event::WaitFor(const std::chrono::nanoseconds time) {
         const s64 deadline_ns = (clock.GetTimeNS() + time).count();
         for (;;) {
             if (is_set.exchange(0) != 0) {
-=======
-    if (caps.waitpkg) {
-        // #UD If CPUID.7.0:ECX.WAITPKG[bit 5]=0.
-        while (true) {
-            _umonitor(std::addressof(is_set));
-            if (!is_set.load()) {
-                // UMWAIT also wakes early on interrupts, and its result (CF) only reports the OS
-                // limit (IA32_UMWAIT_CONTROL). Wait again until the deadline, as for MWAITX. The
-                // bounded budget keeps the absolute TSC deadline from wrapping.
-                const u32 cycles = MwaitxTimeoutCycles(remaining(), ticks_per_second);
-                if (cycles == 0)
-                    return false; // timeout
-                _umwait(0, Common::X64::FencedRDTSC() + cycles); // umwait is absolute time!!!
-                continue;
-            }
-            bool expected = true;
-            if (is_set.compare_exchange_weak(expected, false, std::memory_order_release))
->>>>>>> eglantine/nx2
                 return true;
             }
             const s64 now = clock.GetTimeNS().count();
@@ -1261,7 +1207,6 @@ bool Event::WaitFor(const std::chrono::nanoseconds time) {
                 timer_slack->Record(clock.GetTimeNS().count() - wake_at);
             }
         }
-<<<<<<< HEAD
         profile.BeginSpin();
         if (CpuWaitForBits(is_set, 1, deadline, BestCpuWaitMethod())) {
             is_set = 0;
@@ -1299,35 +1244,11 @@ bool Event::WaitFor(const std::chrono::nanoseconds time) {
         return true;
     }
     return false;
-=======
-    }
-    while (!is_set.load() && remaining() > std::chrono::nanoseconds::zero())
-        Common::Windows::SleepForOneTick();
-    bool expected = true;
-    return is_set.compare_exchange_strong(expected, false, std::memory_order_release);
-#else
-    std::unique_lock lk{mutex};
-    const auto now = std::chrono::steady_clock::now();
-    const auto deadline = std::chrono::steady_clock::time_point{EventWaitDeadline(
-        std::chrono::duration_cast<std::chrono::nanoseconds>(now.time_since_epoch()), time)};
-    if (!condvar.wait_until(lk, deadline, [this] { return is_set.load(); }))
-        return false;
-    is_set = false;
-    return true;
-#endif
->>>>>>> eglantine/nx2
 }
 #else
 bool Event::WaitFor(const std::chrono::nanoseconds time) {
     std::unique_lock lk{mutex};
-<<<<<<< HEAD
     if (!condvar.wait_for(lk, time, [this] { return IsSet(); }))
-=======
-    const auto now = std::chrono::steady_clock::now();
-    const auto deadline = std::chrono::steady_clock::time_point{EventWaitDeadline(
-        std::chrono::duration_cast<std::chrono::nanoseconds>(now.time_since_epoch()), time)};
-    if (!condvar.wait_until(lk, deadline, [this] { return is_set.load(); }))
->>>>>>> eglantine/nx2
         return false;
     is_set = 0;
     return true;

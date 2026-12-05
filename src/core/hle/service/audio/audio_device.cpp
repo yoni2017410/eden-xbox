@@ -20,12 +20,9 @@ IAudioDevice::IAudioDevice(Core::System& system_, u64 applet_resource_user_id, u
     : ServiceFramework{system_, "IAudioDevice"}, service_context{system_, "IAudioDevice"},
       impl{std::make_unique<AudioDevice>(system_, applet_resource_user_id, revision)},
       event{service_context.CreateEvent(fmt::format("IAudioDeviceEvent-{}", device_num))},
-<<<<<<< HEAD
-      pulse_aruid{applet_resource_user_id}, pulse_revision{revision} {
-=======
+      pulse_aruid{applet_resource_user_id}, pulse_revision{revision},
       notification_event{service_context.CreateEvent(
           fmt::format("IAudioDeviceNotification-{}", device_num))} {
->>>>>>> eglantine/nx2
     static const FunctionInfo functions[] = {
         {0, D<&IAudioDevice::ListAudioDeviceName>, "ListAudioDeviceName"},
         {1, D<&IAudioDevice::SetAudioDeviceOutputVolume>, "SetAudioDeviceOutputVolume"},

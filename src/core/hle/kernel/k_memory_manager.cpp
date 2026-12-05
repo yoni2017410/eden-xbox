@@ -571,7 +571,6 @@ bool KMemoryManager::Impl::ProcessOptimizedAllocation(KernelCore& kernel, KPhysi
     auto optimize_pa = KPageTable::GetHeapPhysicalAddress(kernel, m_management_region);
     auto* optimize_map = device_memory.GetPointer<u64>(optimize_pa);
 
-<<<<<<< HEAD
     const auto bitmap_words = CalculateOptimizedProcessOverheadSize(m_heap.GetSize()) / sizeof(u64);
     const auto initialized = InitializeUnoptimizedPageRuns(
         std::span<const u64>{optimize_map, bitmap_words}, this->GetPageOffset(block), num_pages,
@@ -581,34 +580,6 @@ bool KMemoryManager::Impl::ProcessOptimizedAllocation(KernelCore& kernel, KPhysi
                 count * PageSize, fill_pattern);
         });
     return initialized != 0;
-=======
-    // We want to return whether any pages were newly allocated.
-    bool any_new = false;
-
-    // Get the range we're processing.
-    size_t offset = this->GetPageOffset(block);
-    const size_t last = offset + num_pages - 1;
-
-    // Process.
-    while (offset <= last) {
-        // Check if the page has been optimized-allocated before.
-        if ((optimize_map[offset / Common::BitSize<u64>()] &
-             (u64(1) << (offset % Common::BitSize<u64>()))) == 0) {
-            // If not, it's new.
-            any_new = true;
-
-            // Fill the page (a zero fill skips pages that are still zero).
-            device_memory.buffer.ClearBackingRegion(
-                GetInteger(m_heap.GetAddress()) + offset * PageSize - Core::DramMemoryMap::Base,
-                PageSize, fill_pattern);
-        }
-
-        offset++;
-    }
-
-    // Return the number of pages we processed.
-    return any_new;
->>>>>>> eglantine/nx2
 }
 
 size_t KMemoryManager::Impl::CalculateManagementOverheadSize(size_t region_size) {

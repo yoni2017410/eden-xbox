@@ -27,7 +27,6 @@ public:
         return nvdrv;
     }
 
-<<<<<<< HEAD
     // Pulse: the session in the nvdrv container, the fds this interface opened with their device
     // state, and the session's nvmap handles. Devices without a serializer reject the checkpoint.
     std::string_view PulseKind() const override {
@@ -40,10 +39,8 @@ public:
     bool PulseInitialized() const {
         return is_initialized;
     }
-=======
     // For Switch 2 nvsrv sessions, which are set up through gsv instead of Initialize.
     void InitializeForProcess(Kernel::KProcess* process);
->>>>>>> eglantine/nx2
 
 private:
     void Open(HLERequestContext& ctx);

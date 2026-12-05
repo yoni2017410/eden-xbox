@@ -40,7 +40,6 @@ IHardwareOpusDecoderManager::IHardwareOpusDecoderManager(Core::System& system_)
 
 IHardwareOpusDecoderManager::~IHardwareOpusDecoderManager() = default;
 
-<<<<<<< HEAD
 SessionRequestHandlerPtr IHardwareOpusDecoderManager::PulseRestore(
     std::string_view kind, Pulse::HandlerRestore& restore) {
     auto& in = restore.state;
@@ -57,12 +56,12 @@ SessionRequestHandlerPtr IHardwareOpusDecoderManager::PulseRestore(
     }
     in.End();
     return decoder;
-=======
+}
+
 void IHardwareOpusDecoderManager::OpenHwacodClient(HLERequestContext& ctx) {
     IPC::ResponseBuilder rb{ctx, 2, 0, 1};
     rb.Push(ResultSuccess);
     rb.PushIpcInterface<IHwacodClient>(ctx, system);
->>>>>>> eglantine/nx2
 }
 
 Result IHardwareOpusDecoderManager::OpenHardwareOpusDecoder(

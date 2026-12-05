@@ -51,17 +51,6 @@ Result IStorage::Read(
     R_UNLESS(length >= 0, FileSys::ResultInvalidSize);
     R_UNLESS(offset >= 0, FileSys::ResultInvalidOffset);
 
-<<<<<<< HEAD
-    // Read pacing from Eden #4525: caps each storage near Switch media speed (40 MB/s, at most
-    // 64 KiB charged per read, so ~1.6 ms per read at worst). Guests that stream movies can run
-    // out of memory or freeze when replies outpace them. It replaced our NVDEC-only 8 ms sleep
-    // per read. The backend read counts toward the budget, so a slow disk adds no extra wait,
-    // but loads made of many small reads may take longer: if a load time regression shows up
-    // on the Series, compare against a build without this block first.
-    const auto now = std::chrono::steady_clock::now();
-    if (now < next_read_tick) {
-        std::this_thread::sleep_for(next_read_tick - now);
-=======
     // Custom (EDEN_NX2_FS_READ_MBPS=<n>): the emulated storage speed in MB/s for this read
     // throttle. 0 turns it off. Default: 40 MB/s (a Switch 1 card), 100 MB/s for Switch 2 titles.
     // Ocarina of Time streams its opening video with hundreds of 64 KiB reads a second on the
@@ -87,7 +76,6 @@ Result IStorage::Read(
         next_read_tick = std::chrono::steady_clock::now() +
                          std::chrono::nanoseconds{std::min(length, MaxChargedReadSize) *
                                                   1'000'000'000 / bytes_per_second};
->>>>>>> eglantine/nx2
     }
 
     // Read at most the buffer the guest mapped, as the console's fs server does: a longer length

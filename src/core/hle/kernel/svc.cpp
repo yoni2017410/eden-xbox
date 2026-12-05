@@ -22,13 +22,10 @@
 #include "core/hle/kernel/k_process.h"
 #include "core/hle/kernel/k_thread.h"
 #include "core/hle/kernel/svc.h"
-<<<<<<< HEAD
 #include "core/hle/kernel/svc_results.h"
-=======
 #include "core/hle/kernel/k_readable_event.h"
 #include "core/hle/service/kernel_helpers.h"
 #include "video_core/nx2_spikes.h"
->>>>>>> eglantine/nx2
 
 namespace Kernel::Svc {
 
@@ -2513,7 +2510,6 @@ static void Call64(Core::System& system, u32 imm, std::span<uint64_t, 8> args) {
     default: UNREACHABLE_MSG("Unhandled SVC {:#x}!", imm);
     }
 }
-<<<<<<< HEAD
 namespace {
 enum class CallKind { Work, Request, Wait };
 
@@ -2562,9 +2558,7 @@ void ReportInvalidHandle(KernelCore& kernel, u32 imm,
 }
 } // Anonymous namespace
 
-=======
 /// Dispatches SVC `imm` for the current thread, with optional tracing and trace-hook reporting.
->>>>>>> eglantine/nx2
 void Call(Core::System& system, u32 imm) {
     const CallKind call_kind = KindOfCall(imm);
     const auto call_start = std::chrono::steady_clock::now();
@@ -2589,11 +2583,7 @@ void Call(Core::System& system, u32 imm) {
     LOG_TRACE(Kernel_SVC, "{} [0]={:#x} [1]={:#x} [2]={:#x} [3]={:#x} [4]={:#x} [5]={:#x} [6]={:#x}",
         imm, GetArg64(args, 0), GetArg64(args, 1), GetArg64(args, 2),
         GetArg64(args, 3), GetArg64(args, 4), GetArg64(args, 5), GetArg64(args, 6));
-<<<<<<< HEAD
     const std::array<uint64_t, 8> in_args = args;
-    if (process.Is64Bit()) {
-        Call64(system, imm, args);
-=======
     // Set EDEN_NX2_SVC_TRACE=1 to log every SVC with its arguments and results, or
     // EDEN_NX2_SVC_TRACE=<first>:<last> for presents first..last only (a frame-time profile).
     static const std::pair<u64, u64> trace_range = [] {
@@ -2653,7 +2643,6 @@ void Call(Core::System& system, u32 imm) {
         LOG_DEBUG(Kernel_SVC, "Switch 2 svc 0x80 addr={:#x} size={:#x} mask={:#x} attr={:#x} -> {:#x}",
                   address, size, mask, attr, result.raw);
         args[0] = result.raw;
->>>>>>> eglantine/nx2
     } else {
         namespace Spikes = VideoCommon::Nx2Spikes;
         const bool spikes = Spikes::Counting();

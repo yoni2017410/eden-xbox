@@ -331,7 +331,6 @@ void nvhost_as_gpu::Nx2SparseTile(u64 gpu_address, u64 cpu_address, u64 size) {
 
 void nvhost_as_gpu::OnClose(DeviceFD fd) {}
 
-<<<<<<< HEAD
 namespace {
 // Diagnostic: logs each change of where the start of the shader program region maps.
 void WatchProgramRegion(const void* owner, const Tegra::MemoryManager* gmmu, const char* by) {
@@ -347,7 +346,6 @@ void WatchProgramRegion(const void* owner, const Tegra::MemoryManager* gmmu, con
     it->second = device;
 }
 } // namespace
-=======
 // NVGPU_AS_IOCTL_GET_SYNC_RO_MAP: Switch 2 NvRm (with characteristics flag 26) asks for the
 // read-only syncpoint shim, a GPU page whose u32 at id * sync_size reads as that syncpoint's
 // value; NVN waits on syncpoints through it and asserts without one. Same scheme as
@@ -369,7 +367,6 @@ NvResult nvhost_as_gpu::GetSyncRoMap(IoctlGetSyncRoMap& params) {
              params.num_syncpoints);
     return NvResult::Success;
 }
->>>>>>> eglantine/nx2
 
 NvResult nvhost_as_gpu::AllocAsEx(IoctlAllocAsEx& params) {
     LOG_DEBUG(Service_NVDRV, "called, flags={:#x} big_page_size={:#x} va_range_start={:#x} va_range_end={:#x} va_range_split={:#x}", params.flags, params.big_page_size, params.va_range_start, params.va_range_end, params.va_range_split);

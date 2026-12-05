@@ -8,14 +8,12 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <atomic>
-<<<<<<< HEAD
 #include <cstring>
 #include <string_view>
 #include <utility>
 
 #include "common/host_memory.h"
 #include "common/permafrost.h"
-=======
 #include <cstdlib>
 #include <mutex>
 #include <thread>
@@ -23,7 +21,6 @@
 #include <immintrin.h>
 #endif
 #include "common/cpu_features.h"
->>>>>>> eglantine/nx2
 #include "common/settings.h"
 #include "core/arm/cpu_profile.h"
 #include "core/arm/dynarmic/arm_dynarmic.h"
@@ -33,12 +30,9 @@
 #include "core/core_timing.h"
 #include "core/hle/kernel/k_process.h"
 #include "dynarmic/interface/A64/config.h"
-<<<<<<< HEAD
 #include "dynarmic/interface/jit_profile.h"
-=======
 #include "dynarmic/interface/jit_stats.h"
 #include "video_core/nx2_spikes.h"
->>>>>>> eglantine/nx2
 
 namespace Core {
 
@@ -62,19 +56,8 @@ u64 DynarmicCallbacks64::MemoryRead(u64 vaddr, size_t size) {
     case sizeof(u8): value = m_memory.Read8(vaddr); break;
     default: UNREACHABLE();
     }
-<<<<<<< HEAD
     if (Core::Memory::g_unmapped_access != 0) [[unlikely]] {
         NoteWildAccess();
-=======
-    // With memory aborts ignored the guest keeps running on zeros: say where it read from.
-    if (auto& unmapped = Core::Memory::UnmappedReadFlag(); unmapped != 0) {
-        unmapped = 0;
-        static std::atomic<u32> logged{};
-        if (logged.fetch_add(1) < 32) {
-            LOG_ERROR(Core_ARM, "Unmapped read {:#x} ({} bytes) at pc {:#x} lr {:#x} sp {:#x}", vaddr, size,
-                      m_parent.m_jit->GetPC(), m_parent.m_jit->GetRegister(30), m_parent.m_jit->GetSP());
-        }
->>>>>>> eglantine/nx2
     }
     return value;
 }
@@ -278,11 +261,8 @@ u64 DynarmicCallbacks64::GetTicksRemaining() {
 }
 
 u64 DynarmicCallbacks64::GetCNTPCT() {
-<<<<<<< HEAD
     const CpuProfile::TraceCallbackTimer trace{m_parent.m_core_index, CpuProfile::Counter::ClockNs};
     CpuProfile::Add(m_parent.m_core_index, CpuProfile::Counter::ClockReads);
-    return m_parent.m_system.CoreTiming().GetClockTicks();
-=======
     const u64 ticks = m_parent.m_system.CoreTiming().GetClockTicks();
     // Guest code that waits by polling the counter (title 1's main thread reads it ~17 million
     // times a second while waiting for the GPU) keeps a host core busy at full speed, and the
@@ -310,7 +290,6 @@ u64 DynarmicCallbacks64::GetCNTPCT() {
     }
     m_last_cntpct = ticks;
     return ticks;
->>>>>>> eglantine/nx2
 }
 
 bool DynarmicCallbacks64::CheckMemoryAccess(u64 addr, u64 size, Kernel::DebugWatchpointType type) {

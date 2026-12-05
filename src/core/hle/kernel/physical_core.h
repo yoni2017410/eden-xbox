@@ -9,11 +9,8 @@
 
 #pragma once
 
-<<<<<<< HEAD
-=======
 #include <atomic>
 #include <condition_variable>
->>>>>>> eglantine/nx2
 #include <cstddef>
 #include <memory>
 #include <mutex>
@@ -86,10 +83,6 @@ private:
     std::mutex m_guard;
     Core::ArmInterface* m_arm_interface{};
     KThread* m_current_thread{};
-<<<<<<< HEAD
-=======
-    std::atomic<bool> m_is_interrupted{};
->>>>>>> eglantine/nx2
     bool m_is_single_core{};
 };
 

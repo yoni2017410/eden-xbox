@@ -23,6 +23,13 @@ Work branch: `nx2-merge-wip`. It holds an **unfinished** merge of `Djihads80/Egl
   fibers, D3D12-specific caches) keep the Xbox implementation and add Eglantine's API on top, so
   Eglantine's Switch 2 code still compiles and calls something sensible.
 
+## Done in session 2
+- `src/common` (host memory: Xbox demand-commit kept, Eglantine cold hints added and a no-op on UWP;
+  fibers and event waits: Xbox), all of `src/core` (Switch 2 SVC 0x80, swkbd 1310736/1441810,
+  Switch 2 fonts, nvdrv prof-gpu and syncpoint shim, FS read speed for Switch 2, audio renderer
+  shared manager, CNTPCT polling pause). Core memory keeps the Xbox page table and JIT read
+  table; Eglantine's block-id spans and read traps are kept as code but not wired in.
+
 ## Next steps for the hard files
 - `src/common/host_memory.{h,cpp}`: Xbox demand-commit + decommit clears must stay (Game-mode
   5 GiB budget). Add Eglantine's `HintCold`, `MarkUsed`, `MarkDirty`, `ForgetContents`,
@@ -37,41 +44,7 @@ Work branch: `nx2-merge-wip`. It holds an **unfinished** merge of `Djihads80/Egl
 - `src/dynarmic/*`: ARMv8.1–8.5 decoder additions vs the Xbox W^X JIT.
 - `src/shader_recompiler/*`: Ampere SM86 lowering vs the Xbox D3D12 profile.
 
-## Remaining files
-- [ ] `src/common/CMakeLists.txt` (3 hunks)
-- [ ] `src/common/fiber.cpp` (3 hunks)
-- [ ] `src/common/host_memory.cpp` (3 hunks)
-- [ ] `src/common/host_memory.h` (2 hunks)
-- [ ] `src/common/thread.cpp` (6 hunks)
-- [ ] `src/core/arm/dynarmic/arm_dynarmic_64.cpp` (4 hunks)
-- [ ] `src/core/core_timing.cpp` (2 hunks)
-- [ ] `src/core/device_memory_manager.h` (2 hunks)
-- [ ] `src/core/device_memory_manager.inc` (8 hunks)
-- [ ] `src/core/file_sys/patch_manager.cpp` (1 hunks)
-- [ ] `src/core/file_sys/vfs/vfs_real.cpp` (1 hunks)
-- [ ] `src/core/hle/kernel/k_memory_manager.cpp` (1 hunks)
-- [ ] `src/core/hle/kernel/physical_core.cpp` (2 hunks)
-- [ ] `src/core/hle/kernel/physical_core.h` (2 hunks)
-- [ ] `src/core/hle/kernel/svc.cpp` (3 hunks)
-- [ ] `src/core/hle/service/am/frontend/applet_software_keyboard.cpp` (1 hunks)
-- [ ] `src/core/hle/service/am/service/display_controller.cpp` (1 hunks)
-- [ ] `src/core/hle/service/audio/audio_device.cpp` (1 hunks)
-- [ ] `src/core/hle/service/audio/audio_device.h` (1 hunks)
-- [ ] `src/core/hle/service/audio/audio_renderer.cpp` (1 hunks)
-- [ ] `src/core/hle/service/audio/hardware_opus_decoder_manager.cpp` (1 hunks)
-- [ ] `src/core/hle/service/filesystem/fsp/fs_i_storage.cpp` (1 hunks)
-- [ ] `src/core/hle/service/kernel_helpers.cpp` (3 hunks)
-- [ ] `src/core/hle/service/kernel_helpers.h` (1 hunks)
-- [ ] `src/core/hle/service/ns/platform_service_manager.cpp` (2 hunks)
-- [ ] `src/core/hle/service/nvdrv/devices/nvhost_as_gpu.cpp` (1 hunks)
-- [ ] `src/core/hle/service/nvdrv/devices/nvhost_ctrl.cpp` (2 hunks)
-- [ ] `src/core/hle/service/nvdrv/nvdrv_interface.cpp` (2 hunks)
-- [ ] `src/core/hle/service/nvdrv/nvdrv_interface.h` (1 hunks)
-- [ ] `src/core/hle/service/server_manager.cpp` (2 hunks)
-- [ ] `src/core/hle/service/service.cpp` (4 hunks)
-- [ ] `src/core/hle/service/service.h` (1 hunks)
-- [ ] `src/core/memory.cpp` (10 hunks)
-- [ ] `src/core/memory.h` (1 hunks)
+## Remaining files (73 files, 246 hunks)
 - [ ] `src/dynarmic/src/dynarmic/CMakeLists.txt` (1 hunks)
 - [ ] `src/dynarmic/src/dynarmic/backend/block_range_information.cpp` (3 hunks)
 - [ ] `src/dynarmic/src/dynarmic/backend/block_range_information.h` (2 hunks)

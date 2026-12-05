@@ -136,13 +136,8 @@ VirtualFile RealVfsFilesystem::OpenFileFromEntry(std::string_view path_, std::op
     auto reference = std::make_unique<FileReference>();
     this->InsertReferenceIntoListLocked(*reference);
 
-<<<<<<< HEAD
     auto file = std::make_shared<RealVfsFile>(*this, std::move(reference), path, perms, size, std::move(parent_path));
     cache[path][perms] = file;
-=======
-    auto file = std::make_shared<RealVfsFile>(*this, std::move(reference), path, perms, size);
-    cache[path] = file;
->>>>>>> eglantine/nx2
 
     return file;
 }

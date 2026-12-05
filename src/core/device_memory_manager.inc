@@ -22,11 +22,8 @@
 #include "common/alignment.h"
 #include "common/assert.h"
 #include "common/div_ceil.h"
-<<<<<<< HEAD
 #include "common/log_throttle.h"
-=======
 #include "common/logging.h"
->>>>>>> eglantine/nx2
 #include "common/scope_exit.h"
 #include "common/settings.h"
 #include "common/write_combined_copy.h"
@@ -531,47 +528,19 @@ void DeviceMemoryManager<Traits>::ReadBlock(DAddr address, void* dest_pointer, s
     device_inter->FlushRegion(address, size);
     const std::size_t page_offset = address & Memory::YUZU_PAGEMASK;
     if (size <= Memory::YUZU_PAGESIZE - page_offset) {
-<<<<<<< HEAD
         if (const u8* const page = CachedPagePointer(address)) {
             std::memcpy(dest_pointer, page + page_offset, size);
-=======
-        const DAddr guest_page = address & ~static_cast<DAddr>(Memory::YUZU_PAGEMASK);
-        TranslationCache& cache = Translations();
-        for (const TranslationEntry& entry : cache.slots) {
-            if (entry.guest_page == guest_page && entry.host_ptr != nullptr) {
-                std::memcpy(dest_pointer, entry.host_ptr + page_offset, size);
-                return;
-            }
-        }
-
-        const std::size_t page_index = address >> Memory::YUZU_PAGEBITS;
-        const auto phys_addr = tracked_entries[page_index].compressed_physical_ptr;
-        if (phys_addr != 0) {
-            auto* const mem_ptr = GetPointerFromRaw<u8>((PAddr(phys_addr - 1) << Memory::YUZU_PAGEBITS));
-            cache.slots[cache.cursor] = TranslationEntry{.guest_page = guest_page, .host_ptr = mem_ptr};
-            cache.cursor = (cache.cursor + 1) & 3U;
-            std::memcpy(dest_pointer, mem_ptr + page_offset, size);
->>>>>>> eglantine/nx2
             return;
         }
     }
     WalkBlock(
         address, size,
         [&](size_t copy_amount, DAddr current_vaddr) {
-<<<<<<< HEAD
             static Common::LogThrottle throttle;
             if (const u64 n = throttle.Next()) {
                 LOG_ERROR(HW_Memory,
                           "Unmapped Device ReadBlock @ {:#016x} (start address = {:#016x}, size = {}){}",
                           current_vaddr, address, size, Common::LogThrottle::Note(n));
-=======
-            static std::atomic<u32> reported{};
-            if (reported.fetch_add(1, std::memory_order_relaxed) < 16) {
-                LOG_ERROR(
-                    HW_Memory,
-                    "Unmapped Device ReadBlock @ {:#016x} (start address = {:#016x}, size = {})",
-                    current_vaddr, address, size);
->>>>>>> eglantine/nx2
             }
             std::memset(dest_pointer, 0, copy_amount);
         },
@@ -588,20 +557,11 @@ void DeviceMemoryManager<Traits>::WriteBlock(DAddr address, const void* src_poin
     WalkBlock(
         address, size,
         [&](size_t copy_amount, DAddr current_vaddr) {
-<<<<<<< HEAD
             static Common::LogThrottle throttle;
             if (const u64 n = throttle.Next()) {
                 LOG_ERROR(HW_Memory,
                           "Unmapped Device WriteBlock @ {:#016x} (start address = {:#016x}, size = {}){}",
                           current_vaddr, address, size, Common::LogThrottle::Note(n));
-=======
-            static std::atomic<u32> reported{};
-            if (reported.fetch_add(1, std::memory_order_relaxed) < 16) {
-                LOG_ERROR(
-                    HW_Memory,
-                    "Unmapped Device WriteBlock @ {:#016x} (start address = {:#016x}, size = {})",
-                    current_vaddr, address, size);
->>>>>>> eglantine/nx2
             }
         },
         [&](size_t copy_amount, u8* const dst_ptr) {
@@ -630,47 +590,19 @@ template <typename Copy>
 void DeviceMemoryManager<Traits>::ReadBlockUnsafeCopy(DAddr address, void* dest_pointer, size_t size, Copy&& copy) {
     const std::size_t page_offset = address & Memory::YUZU_PAGEMASK;
     if (size <= Memory::YUZU_PAGESIZE - page_offset) {
-<<<<<<< HEAD
         if (const u8* const page = CachedPagePointer(address)) {
             copy(dest_pointer, page + page_offset, size);
-=======
-        const DAddr guest_page = address & ~static_cast<DAddr>(Memory::YUZU_PAGEMASK);
-        TranslationCache& cache = Translations();
-        for (const TranslationEntry& entry : cache.slots) {
-            if (entry.guest_page == guest_page && entry.host_ptr != nullptr) {
-                std::memcpy(dest_pointer, entry.host_ptr + page_offset, size);
-                return;
-            }
-        }
-
-        const std::size_t page_index = address >> Memory::YUZU_PAGEBITS;
-        const auto phys_addr = tracked_entries[page_index].compressed_physical_ptr;
-        if (phys_addr != 0) {
-            auto* const mem_ptr = GetPointerFromRaw<u8>((PAddr(phys_addr - 1) << Memory::YUZU_PAGEBITS));
-            cache.slots[cache.cursor] = TranslationEntry{.guest_page = guest_page, .host_ptr = mem_ptr};
-            cache.cursor = (cache.cursor + 1) & 3U;
-            std::memcpy(dest_pointer, mem_ptr + page_offset, size);
->>>>>>> eglantine/nx2
             return;
         }
     }
     WalkBlock(
         address, size,
         [&](size_t copy_amount, DAddr current_vaddr) {
-<<<<<<< HEAD
             static Common::LogThrottle throttle;
             if (const u64 n = throttle.Next()) {
                 LOG_ERROR(HW_Memory,
                           "Unmapped Device ReadBlock @ {:#016x} (start address = {:#016x}, size = {}){}",
                           current_vaddr, address, size, Common::LogThrottle::Note(n));
-=======
-            static std::atomic<u32> reported{};
-            if (reported.fetch_add(1, std::memory_order_relaxed) < 16) {
-                LOG_ERROR(
-                    HW_Memory,
-                    "Unmapped Device ReadBlock @ {:#016x} (start address = {:#016x}, size = {})",
-                    current_vaddr, address, size);
->>>>>>> eglantine/nx2
             }
             std::memset(dest_pointer, 0, copy_amount);
         },
@@ -688,20 +620,11 @@ void DeviceMemoryManager<Traits>::WriteBlockUnsafe(DAddr address, const void* sr
     WalkBlock(
         address, size,
         [&](size_t copy_amount, DAddr current_vaddr) {
-<<<<<<< HEAD
             static Common::LogThrottle throttle;
             if (const u64 n = throttle.Next()) {
                 LOG_ERROR(HW_Memory,
                           "Unmapped Device WriteBlock @ {:#016x} (start address = {:#016x}, size = {}){}",
                           current_vaddr, address, size, Common::LogThrottle::Note(n));
-=======
-            static std::atomic<u32> reported{};
-            if (reported.fetch_add(1, std::memory_order_relaxed) < 16) {
-                LOG_ERROR(
-                    HW_Memory,
-                    "Unmapped Device WriteBlock @ {:#016x} (start address = {:#016x}, size = {})",
-                    current_vaddr, address, size);
->>>>>>> eglantine/nx2
             }
         },
         [&](size_t copy_amount, u8* const dst_ptr) {
@@ -778,21 +701,12 @@ void DeviceMemoryManager<Traits>::UpdatePagesCachedCountNoLock(DAddr addr, size_
     const size_t page_end = Common::DivCeil(addr + size, Memory::YUZU_PAGESIZE);
     size_t page = addr >> Memory::YUZU_PAGEBITS;
     auto [asid, base_vaddress] = ExtractCPUBacking(page);
-<<<<<<< HEAD
     // An unmapped/untracked page yields asid.id == 0; if no process is registered (e.g. the page's
     // backing was never resolved, or a bare manager as in the unit tests) registered_processes is
     // empty, so operator[] would be out-of-bounds on the deque. Treat an unregistered asid as "no
     // device interface" — every use of memory_device_inter below is already null-guarded.
     auto* memory_device_inter =
         asid.id < registered_processes.size() ? registered_processes[asid.id] : nullptr;
-=======
-    // Sem processo registrado nao ha o que marcar, e asid.id 0 indexaria um vetor vazio. Acontece
-    // no alvo de testes, que chama UpdatePagesCachedBatch num DeviceMemoryManager recem-criado.
-    if (asid.id >= registered_processes.size()) {
-        return;
-    }
-    auto* memory_device_inter = registered_processes[asid.id];
->>>>>>> eglantine/nx2
     const auto release_pending = [&] {
         if (uncache_bytes > 0) {
             if (memory_device_inter != nullptr) {

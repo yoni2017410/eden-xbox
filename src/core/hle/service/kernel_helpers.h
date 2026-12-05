@@ -41,7 +41,6 @@ public:
     bool process_created{false};
 };
 
-<<<<<<< HEAD
 // The name a service gave an event it created (empty: unknown). Diagnostics only: Pulse names
 // the events it cannot store with it.
 std::string EventName(const Kernel::KEvent* event);
@@ -53,9 +52,7 @@ void ForgetEvent(const Kernel::KEvent* event);
 // Whether the service that created this event already closed it with CloseEvent: an event the
 // guest still holds then has no signaller left, and Pulse stores it as an application event.
 bool IsClosedServiceEvent(const Kernel::KEvent* event);
-=======
 /// The name a service gave an event (EDEN_NX2_SVC_TRACE shows the handles a thread waits on).
 std::string DebugEventName(const Kernel::KReadableEvent* event);
->>>>>>> eglantine/nx2
 
 } // namespace Service::KernelHelpers

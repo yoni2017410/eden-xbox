@@ -7,12 +7,10 @@
 // SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
-<<<<<<< HEAD
 #include <algorithm>
 #include <array>
 #include <atomic>
 #include <chrono>
-=======
 #include "common/scope_exit.h"
 #include <vector>
 #include <tuple>
@@ -27,7 +25,6 @@
 #include <cstdlib>
 #include <array>
 #include <cstring>
->>>>>>> eglantine/nx2
 #include <fmt/ranges.h>
 #include "common/assert.h"
 #include "common/logging.h"
@@ -37,11 +34,8 @@
 #include "core/debugger/trace_hooks.h"
 #include "core/hle/ipc.h"
 #include "core/hle/kernel/k_thread.h"
-<<<<<<< HEAD
 #include "video_core/frame_trace.h"
-=======
 #include "core/hle/kernel/k_event.h"
->>>>>>> eglantine/nx2
 #include "core/hle/kernel/kernel.h"
 #include "core/hle/service/ipc_helpers.h"
 #include "core/hle/service/kernel_helpers.h"
@@ -261,7 +255,6 @@ void ServiceFrameworkBase::InvokeRequestTipc(HLERequestContext& ctx) {
 }
 
 namespace {
-<<<<<<< HEAD
 std::atomic<s64> ipc_trace_until{0};
 std::atomic<u32> ipc_trace_lines{0};
 constexpr u32 MaxIpcTraceLines = 3000;
@@ -285,16 +278,6 @@ std::string BufferSizes(const List& list) {
     }
     return out.empty() ? "-" : out;
 }
-} // Anonymous namespace
-
-void StartIpcTrace(u32 window_ms) {
-    const s64 until = SteadyMs() + window_ms;
-    if (ipc_trace_until.exchange(until, std::memory_order_relaxed) == 0) {
-        LOG_INFO(Service, "IPC trace on for {} ms", window_ms);
-    }
-}
-
-=======
 // EDEN_NX2_IPC_SUMMARY: every 5 s, log how often each service command ran and with which result
 // since the last summary (finds a game polling something that never becomes ready).
 void CountRequest(const std::string& service, u32 command, u32 type, u32 result) {
@@ -329,7 +312,14 @@ void CountRequest(const std::string& service, u32 command, u32 type, u32 result)
 } // Anonymous namespace
 
 /// Handles one IPC request by command type, counting it and reporting it to the trace hook.
->>>>>>> eglantine/nx2
+
+void StartIpcTrace(u32 window_ms) {
+    const s64 until = SteadyMs() + window_ms;
+    if (ipc_trace_until.exchange(until, std::memory_order_relaxed) == 0) {
+        LOG_INFO(Service, "IPC trace on for {} ms", window_ms);
+    }
+}
+
 Result ServiceFrameworkBase::HandleSyncRequest(Kernel::KServerSession& session,
                                                HLERequestContext& ctx) {
     const u64 guest = ctx.GetThread().GetThreadId();
@@ -364,11 +354,9 @@ Result ServiceFrameworkBase::HandleSyncRequest(Kernel::KServerSession& session,
     }
     VideoCore::FrameTrace::ScopedSpan trace_lock{VideoCore::FrameTrace::Event::GuestIpcLock, guest};
     const auto guard = LockService();
-<<<<<<< HEAD
     trace_lock.Finish();
     VideoCore::FrameTrace::ScopedSpan trace_handler{
         VideoCore::FrameTrace::Event::GuestIpcHandler, guest};
-=======
     // Request words for a trace observer, copied before the reply overwrites them.
     const auto ipc_hook = Core::Trace::g_ipc_hook.load(std::memory_order_relaxed);
     std::array<u32, 16> request_words{};
@@ -404,7 +392,6 @@ Result ServiceFrameworkBase::HandleSyncRequest(Kernel::KServerSession& session,
             });
         }
     };
->>>>>>> eglantine/nx2
 
     Result result = ResultSuccess;
 

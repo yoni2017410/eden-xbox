@@ -687,12 +687,8 @@ void PatchManager::ApplyLayeredFS(VirtualFile& romfs, ContentRecordType type) co
     if (load_dir != nullptr) {
         patch_dirs = load_dir->GetSubdirectories();
     }
-<<<<<<< HEAD
-    if (std::find(disabled.cbegin(), disabled.cend(), "SDMC") == disabled.cend()) {
-=======
     if (std::find(disabled.cbegin(), disabled.cend(), "SDMC") == disabled.cend() &&
         sdmc_load_dir != nullptr) {
->>>>>>> eglantine/nx2
         patch_dirs.push_back(sdmc_load_dir);
     }
     SortModDirectories(patch_dirs);

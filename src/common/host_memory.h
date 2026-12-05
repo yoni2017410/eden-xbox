@@ -16,11 +16,8 @@
 #include <string>
 #include "common/common_funcs.h"
 #include "common/common_types.h"
-<<<<<<< HEAD
 #include "common/guest_zero_census.h"
-=======
 #include "common/settings_enums.h"
->>>>>>> eglantine/nx2
 
 namespace Common {
 
@@ -127,7 +124,6 @@ public:
     /// last full clear) is skipped: clearing it only made the host give every page real memory.
     void ClearBackingRegion(size_t physical_offset, size_t length, u32 fill_value);
 
-<<<<<<< HEAD
     size_t ReleaseBackingRegion(size_t physical_offset, size_t length);
 
     struct TrimResult {
@@ -135,7 +131,6 @@ public:
         size_t released{};
     };
     TrimResult Trim(size_t& cursor, size_t budget);
-=======
     /// Memory written once and read again rarely: its pages leave the working set (backing and,
     /// when given, its view at virtual_offset), so the OS compresses or pages them out first when
     /// it needs RAM. The contents stay; using the pages brings them back.
@@ -155,7 +150,6 @@ public:
 
     /// A new kernel on this memory: everything a previous one used may hold data.
     void ForgetContents();
->>>>>>> eglantine/nx2
 
     [[nodiscard]] u8* BackingBasePointer() noexcept {
         return backing_base;

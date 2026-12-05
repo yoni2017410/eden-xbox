@@ -23,7 +23,6 @@
 namespace Service::KernelHelpers {
 
 namespace {
-<<<<<<< HEAD
 std::mutex event_names_mutex;
 struct EventInfo {
     std::string name;
@@ -56,13 +55,6 @@ void ForgetEvent(const Kernel::KEvent* event) {
     event_names.erase(event);
 }
 
-=======
-// Event names for the debugger's handle listing.
-std::mutex event_names_mutex;
-std::unordered_map<const Kernel::KEvent*, std::string> event_names;
-} // namespace
-
->>>>>>> eglantine/nx2
 ServiceContext::ServiceContext(Core::System& system_, std::string name_)
     : kernel(system_.Kernel())
 {
@@ -122,18 +114,11 @@ Kernel::KEvent* ServiceContext::CreateEvent(std::string&& name) {
     // Register the event.
     Kernel::KEvent::Register(kernel, event);
 
-<<<<<<< HEAD
-    NameEvent(event, std::move(name));
-=======
     {
         std::scoped_lock lk{debug_names_mutex};
         debug_names[&event->GetReadableEvent()] = name;
     }
-    {
-        std::scoped_lock lk{event_names_mutex};
-        event_names[event] = std::move(name);
-    }
->>>>>>> eglantine/nx2
+    NameEvent(event, std::move(name));
     return event;
 }
 
@@ -141,17 +126,13 @@ void ServiceContext::CloseEvent(Kernel::KEvent* event) {
     if (event) {
         {
             std::scoped_lock lk{event_names_mutex};
-<<<<<<< HEAD
             if (const auto found = event_names.find(event); found != event_names.end()) {
                 found->second.closed = true;
             }
-=======
-            event_names.erase(event);
         }
         {
             std::scoped_lock lk{debug_names_mutex};
             debug_names.erase(&event->GetReadableEvent());
->>>>>>> eglantine/nx2
         }
         event->GetReadableEvent().Close(kernel);
         event->Close(kernel);
@@ -161,7 +142,7 @@ void ServiceContext::CloseEvent(Kernel::KEvent* event) {
 std::string ServiceContext::GetEventName(const Kernel::KEvent* event) {
     std::scoped_lock lk{event_names_mutex};
     const auto it = event_names.find(event);
-    return it == event_names.end() ? std::string{} : it->second;
+    return it == event_names.end() ? std::string{} : it->second.name;
 }
 
 } // namespace Service::KernelHelpers

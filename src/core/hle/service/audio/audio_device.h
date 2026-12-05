@@ -77,12 +77,9 @@ private:
     KernelHelpers::ServiceContext service_context;
     std::unique_ptr<AudioCore::Renderer::AudioDevice> impl;
     Kernel::KEvent* event;
-<<<<<<< HEAD
     u64 pulse_aruid;
     u32 pulse_revision;
-=======
     Kernel::KEvent* notification_event;
->>>>>>> eglantine/nx2
 };
 
 } // namespace Service::Audio

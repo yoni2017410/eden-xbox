@@ -132,14 +132,10 @@ void CoreTiming::Initialize(std::function<void()>&& on_thread_init_) {
 #endif
         timer_thread = std::jthread([this](std::stop_token stop_token) {
             Common::SetCurrentThreadName("HostTiming");
-<<<<<<< HEAD
 #ifdef _WIN32
             Common::Windows::TimedWaitProfile::ActivateThread();
 #endif
             Common::SetCurrentThreadPriority(Common::ThreadPriority::VeryHigh);
-=======
-            Common::SetCurrentThreadPriority(Common::ThreadPriority::Critical);
->>>>>>> eglantine/nx2
             Common::SetCurrentThreadToPerformanceCores();
             on_thread_init();
             has_started = true;
@@ -323,11 +319,7 @@ u64 CoreTiming::ScaleGuestClock(u64 ticks) const {
 }
 
 u64 CoreTiming::GetClockTicks() const {
-<<<<<<< HEAD
     u64 fres = ScaleGuestClock(RawClockTicks());
-=======
-    u64 fres = is_multicore ? Common::g_wall_clock.GetCNTPCT() : Common::g_wall_clock.CPUTickToGuestCNTPCT(cpu_ticks);
->>>>>>> eglantine/nx2
     if (const u32 target = CpuClockTargetMhz(Settings::values.cpu_clock.GetValue());
         target != CPU_CLOCK_BASE_MHZ) {
         fres = fres * target / CPU_CLOCK_BASE_MHZ;

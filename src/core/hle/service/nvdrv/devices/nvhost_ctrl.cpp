@@ -26,12 +26,9 @@
 #include "core/hle/service/nvdrv/devices/nvhost_ctrl.h"
 #include "video_core/gpu.h"
 #include "video_core/host1x/host1x.h"
-<<<<<<< HEAD
 #include "video_core/frame_trace.h"
 #include "video_core/perf_counters.h"
-=======
 #include "video_core/nx2_gpu_latency.h"
->>>>>>> eglantine/nx2
 
 namespace Service::Nvidia::Devices {
 
@@ -243,7 +240,6 @@ NvResult nvhost_ctrl::IocCtrlEventWait(IocCtrlEventWaitParams& params, bool is_a
             return false;
         }
         if (events[slot].fails > 2) {
-<<<<<<< HEAD
             // The wait below blocks nvservices until the GPU reaches the value; one it never
             // reaches stalls the guest, so the values are kept in the log.
             LOG_WARNING(Service_NVDRV,
@@ -254,9 +250,7 @@ NvResult nvhost_ctrl::IocCtrlEventWait(IocCtrlEventWaitParams& params, bool is_a
                         host1x_syncpoint_manager.GetGuestSyncpointValue(fence_id),
                         syncpoint_manager.ReadSyncpointMinValue(fence_id),
                         syncpoint_manager.GetSyncpointFence(fence_id).value);
-=======
             VideoCommon::Nx2GpuLatency::NoteGuestWait();
->>>>>>> eglantine/nx2
             {
                 auto lk = system.StallApplication();
                 host1x_syncpoint_manager.WaitHost(fence_id, target_value);

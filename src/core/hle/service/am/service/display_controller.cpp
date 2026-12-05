@@ -27,11 +27,7 @@ IDisplayController::IDisplayController(Core::System& system_, std::shared_ptr<Ap
         {3, &IDisplayController::StubReplyZeroed, "GetCallerAppletCaptureImage"},
         {4, &IDisplayController::StubReplyZeroed, "UpdateCallerAppletCaptureImage"},
         {5, D<&IDisplayController::GetLastForegroundCaptureImageEx>, "GetLastForegroundCaptureImageEx"},
-<<<<<<< HEAD
         {6, D<&IDisplayController::GetLastApplicationCaptureImageEx>, "GetLastApplicationCaptureImageEx"},
-=======
-        {6, &IDisplayController::StubReplyZeroed, "GetLastApplicationCaptureImageEx"},
->>>>>>> eglantine/nx2
         {7, D<&IDisplayController::GetCallerAppletCaptureImageEx>, "GetCallerAppletCaptureImageEx"},
         {8, D<&IDisplayController::TakeScreenShotOfOwnLayer>, "TakeScreenShotOfOwnLayer"},
         {9, &IDisplayController::StubReplyZeroed, "CopyBetweenCaptureBuffers"},

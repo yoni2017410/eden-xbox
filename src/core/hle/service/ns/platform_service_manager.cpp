@@ -135,7 +135,6 @@ struct IPlatformServiceManager::Impl {
     std::array<u8, SHARED_FONT_MEM_SIZE> shared_font;
 };
 
-<<<<<<< HEAD
 /// Decrypted shared fonts, built once and shared by pl:s and pl:u: each copy is 17 MiB.
 std::shared_ptr<IPlatformServiceManager::Impl> IPlatformServiceManager::LoadSharedFonts(
     Core::System& system) {
@@ -146,35 +145,6 @@ std::shared_ptr<IPlatformServiceManager::Impl> IPlatformServiceManager::LoadShar
         return fonts;
     }
     auto fonts = std::make_shared<Impl>();
-=======
-IPlatformServiceManager::IPlatformServiceManager(Core::System& system_, const char* service_name_)
-    : ServiceFramework{system_, service_name_}, impl{std::make_unique<Impl>()} {
-    // clang-format off
-    static const FunctionInfo functions[] = {
-        {0, D<&IPlatformServiceManager::RequestLoad>, "RequestLoad"},
-        {1, D<&IPlatformServiceManager::GetLoadState>, "GetLoadState"},
-        {2, D<&IPlatformServiceManager::GetSize>, "GetSize"},
-        {3, D<&IPlatformServiceManager::GetSharedMemoryAddressOffset>, "GetSharedMemoryAddressOffset"},
-        {4, D<&IPlatformServiceManager::GetSharedMemoryNativeHandle>, "GetSharedMemoryNativeHandle"},
-        {5, D<&IPlatformServiceManager::GetSharedFontInOrderOfPriority>, "GetSharedFontInOrderOfPriority"},
-        {6, D<&IPlatformServiceManager::GetSharedFontInOrderOfPriority>, "GetSharedFontInOrderOfPriorityForSystem"},
-        {100, nullptr, "RequestApplicationFunctionAuthorization"},
-        {101, nullptr, "RequestApplicationFunctionAuthorizationByProcessId"},
-        {102, nullptr, "RequestApplicationFunctionAuthorizationByApplicationId"},
-        {103, nullptr, "RefreshApplicationFunctionBlackListDebugRecord"},
-        {104, nullptr, "RequestApplicationFunctionAuthorizationByProgramId"},
-        {105, nullptr, "GetFunctionBlackListSystemVersionToAuthorize"},
-        {106, nullptr, "GetFunctionBlackListVersion"},
-        {1000, nullptr, "LoadNgWordDataForPlatformRegionChina"},
-        {1001, nullptr, "GetNgWordDataSizeForPlatformRegionChina"},
-        {2100, &IPlatformServiceManager::RequestLoadNxFont, "RequestLoadNxFont"},
-        {2000, &IPlatformServiceManager::GetBuiltInFontSharedMemory, "GetBuiltInFontSharedMemory (Switch 2)"},
-        {2010, &IPlatformServiceManager::GetBuiltInFontData, "GetBuiltInFontData (Switch 2)"},
-    };
-    // clang-format on
-    RegisterHandlers(functions);
-
->>>>>>> eglantine/nx2
     auto& fsc = system.GetFileSystemController();
 
     // Attempt to load shared font data from disk
@@ -218,10 +188,20 @@ IPlatformServiceManager::IPlatformServiceManager(Core::System& system_, const ch
                        Common::swap32);
         // Font offset and size do not account for the header
         const FontRegion region{u32(offset + 8), u32((font_data_u32.size() * sizeof(u32)) - 8)};
-<<<<<<< HEAD
         DecryptSharedFont(font_data_u32, fonts->shared_font, offset);
         fonts->shared_font_regions.push_back(region);
+        type_regions[font_index] = region;
     }
+
+    // The data after each BFTTF header is the plain font: GetBuiltInFontSharedMemory (Switch 2)
+    // copies it.
+    u32 builtin_offset = 0;
+    for (const auto& type_region : type_regions) {
+        fonts->builtin_font_sources.push_back(type_region.offset);
+        fonts->builtin_font_regions.push_back({builtin_offset, type_region.size});
+        builtin_offset = Common::AlignUp(builtin_offset + type_region.size, 0x1000);
+    }
+    fonts->builtin_font_memory_size = std::max<u32>(builtin_offset, 0x1000);
     loaded = fonts;
     return fonts;
 }
@@ -246,24 +226,12 @@ IPlatformServiceManager::IPlatformServiceManager(Core::System& system_, const ch
         {106, nullptr, "GetFunctionBlackListVersion"},
         {1000, nullptr, "LoadNgWordDataForPlatformRegionChina"},
         {1001, nullptr, "GetNgWordDataSizeForPlatformRegionChina"},
+        {2000, &IPlatformServiceManager::GetBuiltInFontSharedMemory, "GetBuiltInFontSharedMemory (Switch 2)"},
+        {2010, &IPlatformServiceManager::GetBuiltInFontData, "GetBuiltInFontData (Switch 2)"},
+        {2100, &IPlatformServiceManager::RequestLoadNxFont, "RequestLoadNxFont"},
     };
     // clang-format on
     RegisterHandlers(functions);
-=======
-        DecryptSharedFont(font_data_u32, impl->shared_font, offset);
-        impl->shared_font_regions.push_back(region);
-        type_regions[font_index] = region;
-    }
-
-    // The data after each BFTTF header is the plain font: GetBuiltInFontSharedMemory copies it.
-    u32 builtin_offset = 0;
-    for (const auto& region : type_regions) {
-        impl->builtin_font_sources.push_back(region.offset);
-        impl->builtin_font_regions.push_back({builtin_offset, region.size});
-        builtin_offset = Common::AlignUp(builtin_offset + region.size, 0x1000);
-    }
-    impl->builtin_font_memory_size = std::max<u32>(builtin_offset, 0x1000);
->>>>>>> eglantine/nx2
 }
 
 // The Nx font SDK supplies transfer memory and expects an interface whose offsets refer to it.

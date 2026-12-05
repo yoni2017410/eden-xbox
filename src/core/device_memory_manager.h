@@ -140,7 +140,6 @@ public:
     // New batch API to update multiple ranges with a single lock acquisition.
     void UpdatePagesCachedBatch(std::span<const std::pair<DAddr, size_t>> ranges, s32 delta);
 
-<<<<<<< HEAD
     /// Diagnostic (geo_hunt): how one device page is protected. The cached count is per device
     /// page but the CPU page flag is one bit, so device pages sharing a CPU page are listed too.
     struct PageProbe {
@@ -152,10 +151,8 @@ public:
         bool cpu_cached{};      ///< CPU page flag: writes to it reach the GPU caches
     };
     [[nodiscard]] PageProbe ProbePage(DAddr address);
-=======
     /// Traps the next guest CPU read of these pages, to learn which GPU writes the CPU reads.
     void ArmReadTraps(DAddr addr, size_t size);
->>>>>>> eglantine/nx2
 
 private:
     template <typename Copy>
@@ -263,7 +260,6 @@ private:
         tracked_entries.GetUnchecked(page_index).cpu_backing_address = address | (asid.id << asid_start_bit);
     }
 
-<<<<<<< HEAD
     /// The last pages ReadBlock translated, per thread: the GPU thread and the services read
     /// through it while Map and Unmap run on other threads, and one shared array let a reader
     /// pair one entry's page with another's pointer.
@@ -280,9 +276,6 @@ private:
 
     /// Bumped by Map and Unmap, which makes every thread's translation cache stale.
     std::atomic<u64> translation_generation{1};
-=======
-    std::atomic<u64> translation_generation{1}; ///< Bumped by Map and Unmap
->>>>>>> eglantine/nx2
     using CounterType = u8;
     using CounterAtomicType = std::atomic_uint8_t;
     static constexpr size_t subentries = 8 / sizeof(CounterType);

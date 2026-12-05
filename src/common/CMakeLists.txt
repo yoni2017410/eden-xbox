@@ -64,17 +64,13 @@ add_library(
     bit_field.h
     bit_util.h
     bounded_threadsafe_queue.h
-<<<<<<< HEAD
     bug_tracker.cpp
     bug_tracker.h
-=======
     progress_counter.h
->>>>>>> eglantine/nx2
     cityhash.cpp
     cityhash.h
     common_funcs.h
     common_types.h
-<<<<<<< HEAD
     commit_census.cpp
     commit_census.h
     guest_zero_census.h
@@ -87,9 +83,7 @@ add_library(
     pulse_diagnostics.h
     pulse_store.h
     pulse_version.h
-=======
     cpu_layout.h
->>>>>>> eglantine/nx2
     concepts.h
     container_hash.h
     demangle.cpp
@@ -228,21 +222,16 @@ add_library(
 
 set_source_files_properties(zbic_compression.cpp PROPERTIES
     INCLUDE_DIRECTORIES "${ZBIC_INCLUDE_DIR}"
-<<<<<<< HEAD
-    COMPILE_OPTIONS "$<$<CXX_COMPILER_ID:Clang,GNU>:-Wno-unused-function;-Wno-missing-declarations;-Wno-shadow>;$<$<CXX_COMPILER_ID:MSVC>:/wd4505;/wd5245>")
+    COMPILE_OPTIONS "$<$<CXX_COMPILER_ID:AppleClang,Clang,GNU>:-Wno-unused-function;-Wno-missing-declarations;-Wno-shadow>;$<$<CXX_COMPILER_ID:MSVC>:/wd4505;/wd5245>")
 
 if(WIN32)
-    target_sources(common PRIVATE windows/cpu_pin.cpp
+    target_sources(common PRIVATE windows/cpu_layout.cpp
+        windows/cpu_layout.h
+        windows/cpu_pin.cpp
         windows/cpu_pin.h
         windows/precise_timer.cpp
         windows/precise_timer.h
         windows/timer_resolution.cpp
-=======
-    COMPILE_OPTIONS "$<$<CXX_COMPILER_ID:AppleClang,Clang,GNU>:-Wno-unused-function;-Wno-missing-declarations;-Wno-shadow>;$<$<CXX_COMPILER_ID:MSVC>:/wd4505;/wd5245>")
-
-if(WIN32)
-    target_sources(common PRIVATE windows/cpu_layout.cpp windows/cpu_layout.h windows/timer_resolution.cpp
->>>>>>> eglantine/nx2
         windows/timer_resolution.h)
     # ntdll: the timer resolution; synchronization: WaitOnAddress (Common::Event::WaitFor).
     target_link_libraries(common PRIVATE ntdll synchronization)
