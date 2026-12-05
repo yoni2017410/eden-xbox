@@ -8,15 +8,12 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
-<<<<<<< HEAD
 #include <atomic>
-=======
 #include <array>
 #include <cctype>
 #include <chrono>
 #include <cstdlib>
 #include <thread>
->>>>>>> eglantine/nx2
 #include <filesystem>
 #include <cstring>
 #include <string>
@@ -91,14 +88,6 @@ static u64 MakeCbufKey(u32 index, u32 offset) {
     return (static_cast<u64>(index) << 32) | offset;
 }
 
-<<<<<<< HEAD
-static Shader::TextureType ConvertTextureType(const std::optional<Tegra::Texture::TICEntry>& tic) {
-    // A handle past the table or an unwritten descriptor is bound as a null texture at draw time.
-    if (!tic) {
-        return Shader::TextureType::Color2D;
-    }
-    const Tegra::Texture::TICEntry& entry{*tic};
-=======
 // Pointer-table entries share the classification map with plain constant buffer pointers.
 static u64 MakeIndirectCbufKey(u32 index, u32 offset, u32 indirect) {
     return (u64{1} << 63) | (static_cast<u64>(indirect & 0x3fffff) << 40) |
@@ -137,8 +126,12 @@ static std::vector<u64> MappedStoragePointerKeys(
     return keys;
 }
 
-static Shader::TextureType ConvertTextureType(const Tegra::Texture::TICEntry& entry) {
->>>>>>> eglantine/nx2
+static Shader::TextureType ConvertTextureType(const std::optional<Tegra::Texture::TICEntry>& tic) {
+    // A handle past the table or an unwritten descriptor is bound as a null texture at draw time.
+    if (!tic) {
+        return Shader::TextureType::Color2D;
+    }
+    const Tegra::Texture::TICEntry& entry{*tic};
     switch (entry.texture_type) {
     case Tegra::Texture::TextureType::Texture1D:
         return Shader::TextureType::Color1D;
@@ -432,15 +425,11 @@ void GenericEnvironment::Dump(u64 pipeline_hash, u64 shader_hash) {
     DumpImpl(pipeline_hash, shader_hash, code, read_highest, read_lowest, initial_offset, stage);
 }
 
-<<<<<<< HEAD
 void GenericEnvironment::DumpToLogFolder(const std::string& file_name) {
     DumpToLog(file_name, code, initial_offset);
 }
 
-void GenericEnvironment::Serialize(std::ofstream& file) const {
-=======
 void GenericEnvironment::Serialize(std::ofstream& file, bool with_mesh_state) const {
->>>>>>> eglantine/nx2
     const u64 code_size{static_cast<u64>(CachedSizeBytes())};
     const u64 num_texture_types{static_cast<u64>(texture_types.size())};
     const u64 num_texture_pixel_formats{static_cast<u64>(texture_pixel_formats.size())};
@@ -539,24 +528,16 @@ std::optional<u64> GenericEnvironment::TryFindSize() {
 std::optional<Tegra::Texture::TICEntry> GenericEnvironment::ReadTextureInfo(
     GPUVAddr tic_addr, u32 tic_limit, bool via_header_index, u32 raw) {
     const auto handle{Tegra::Texture::TexturePair(raw, via_header_index)};
-<<<<<<< HEAD
+    const u32 index{Tegra::Texture::TextureHeaderIndex(handle.first, tic_limit,
+                                                       gpu_memory->UsesNativeTiling())};
     // Unused texture slots keep whatever the guest left in the constant buffer (0xffffffff, or an
     // index whose descriptor was never written); the draw binds a null texture to them.
-    if (handle.first > tic_limit) {
+    if (index > tic_limit) {
         LOG_DEBUG(Shader, "Texture handle {} is past the TIC limit {}", handle.first, tic_limit);
         return std::nullopt;
     }
-    const GPUVAddr descriptor_addr{tic_addr + handle.first * sizeof(Tegra::Texture::TICEntry)};
-    Tegra::Texture::TICEntry entry;
-=======
-    const u32 index{Tegra::Texture::TextureHeaderIndex(handle.first, tic_limit,
-                                                       gpu_memory->UsesNativeTiling())};
-    if (index > tic_limit) {
-        return {};
-    }
     const GPUVAddr descriptor_addr{tic_addr + index * sizeof(Tegra::Texture::TICEntry)};
     Tegra::Texture::TICEntry entry{};
->>>>>>> eglantine/nx2
     gpu_memory->ReadBlock(descriptor_addr, &entry, sizeof(entry));
     if (static_cast<u32>(entry.format.Value()) == 0) {
         LOG_DEBUG(Shader, "Texture handle {} has an unwritten descriptor", handle.first);
@@ -1263,10 +1244,10 @@ void FileEnvironment::Dump(u64 pipeline_hash, u64 shader_hash) {
     DumpImpl(pipeline_hash, shader_hash, code, read_highest, read_lowest, initial_offset, stage);
 }
 
-<<<<<<< HEAD
 void FileEnvironment::DumpToLogFolder(const std::string& file_name) {
     DumpToLog(file_name, code, initial_offset);
-=======
+}
+
 u32 FileEnvironment::TranslateProgramAddress(u32 address) const {
     if (const auto translated = Shader::Ampere::NativeProgramAddress(code, address)) return *translated;
     if (Shader::Ampere::HasNativeAddressMap(code))
@@ -1309,7 +1290,6 @@ bool FileEnvironment::IsCbufIndirectStorageBufferPointer(u32 index, u32 offset, 
         throw Shader::LogicError("Uncached storage pointer table classification");
     }
     return it->second != 0;
->>>>>>> eglantine/nx2
 }
 
 u64 FileEnvironment::ReadInstruction(u32 address) {

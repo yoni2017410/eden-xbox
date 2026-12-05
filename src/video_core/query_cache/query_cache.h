@@ -293,21 +293,11 @@ void QueryCacheBase<Traits>::CounterReport(GPUVAddr addr, QueryType counter_type
         return std::make_pair<u64, u32>(cur_addr >> Core::DEVICE_PAGEBITS,
                                         static_cast<u32>(cur_addr & Core::DEVICE_PAGEMASK));
     };
-<<<<<<< HEAD
-    u8* pointer = impl->device_memory.template GetPointer<u8>(cpu_addr);
-    u8* pointer_timestamp = impl->device_memory.template GetPointer<u8>(cpu_addr + 8);
     // Synced at once only under Immediate, as FenceManager::SignalFence: the GPU accuracy no
     // longer turns Default (Safe and Wait) into Immediate.
-    bool is_synced = !Settings::IsGPUFenceBehaviorDefault() && !Settings::IsGPUFenceBehaviorBalanced() &&
-                     !Settings::IsGPUFenceBehaviorAccurate() && is_fence;
-    std::function<void()> operation([this, is_synced, streamer, query_base = query, query_location,
-                                     pointer, pointer_timestamp] {
-=======
-    const bool is_synced =
-        (Settings::IsGPUFenceBehaviorDefault()
-             ? !Settings::IsGPULevelHigh()
-             : !Settings::IsGPUFenceBehaviorBalanced() && !Settings::IsGPUFenceBehaviorAccurate()) &&
-        is_fence;
+    const bool is_synced = !Settings::IsGPUFenceBehaviorDefault() &&
+                           !Settings::IsGPUFenceBehaviorBalanced() &&
+                           !Settings::IsGPUFenceBehaviorAccurate() && is_fence;
     // Fits beside query_location and is_synced: the capture stays within the SBO limit below.
     const u16 settle_slot = static_cast<u16>(Tegra::Nx2AsyncReportSlot(cpu_addr));
     auto operation_fn = [this, query_base = query, pointer, query_location, is_synced,
@@ -320,7 +310,6 @@ void QueryCacheBase<Traits>::CounterReport(GPUVAddr addr, QueryType counter_type
                                                                      std::memory_order_release);
             }
         } const settle{settle_slot};
->>>>>>> eglantine/nx2
         if (True(query_base->flags & QueryFlagBits::IsInvalidated)) {
             if (!is_synced) [[likely]] {
                 impl->pending_unregister.push_back(query_location);
@@ -410,13 +399,10 @@ void QueryCacheBase<Traits>::UnregisterPending() {
             if (it2 != it1->second.end()) {
                 if (it2->second.raw == loc.raw) {
                     it1->second.erase(it2);
-<<<<<<< HEAD
                     cached_entries.fetch_sub(1, std::memory_order_relaxed);
-=======
                     if (it1->second.empty()) {
                         cached_queries.erase(it1);
                     }
->>>>>>> eglantine/nx2
                 }
             }
         }

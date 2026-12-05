@@ -18,11 +18,8 @@
 #include <boost/container/small_vector.hpp>
 
 #include "common/assert.h"
-<<<<<<< HEAD
 #include "common/pulse_diagnostics.h"
-=======
 #include "common/cityhash.h"
->>>>>>> eglantine/nx2
 #include "shader_recompiler/frontend/maxwell/control_flow.h"
 #include "shader_recompiler/exception.h"
 #include "shader_recompiler/object_pool.h"
@@ -151,7 +148,6 @@ bool ShaderCache::RefreshStages(std::array<u64, 6>& unique_hashes) try {
     last_rasterize_enable = rasterize_enable;
 
     const GPUVAddr base_addr{maxwell3d->regs.program_region.Address()};
-<<<<<<< HEAD
     if (Common::Pulse::Diagnostics()) {
         static std::atomic<u64> logged_region{~u64{}};
         const u64 device = gpu_memory->GpuToCpuAddress(base_addr).value_or(0);
@@ -161,7 +157,6 @@ bool ShaderCache::RefreshStages(std::array<u64, 6>& unique_hashes) try {
                      base_addr, device, gpu_memory->GetID());
         }
     }
-=======
     const bool native = maxwell3d->GetNativeMacroEngine().native_turing;
     const bool mesh{native && maxwell3d->regs.IsMeshEnabled()};
     const size_t memory_id = gpu_memory->GetID();
@@ -172,7 +167,6 @@ bool ShaderCache::RefreshStages(std::array<u64, 6>& unique_hashes) try {
     nx2_resolved_epoch = 0;
     nx2_code_ranges = {};
     bool code_ranges_known = true;
->>>>>>> eglantine/nx2
     for (size_t index = 0; index < Tegra::Engines::Maxwell3D::Regs::MaxShaderProgram; ++index) {
         if (!maxwell3d->regs.IsShaderConfigEnabled(index)) {
             unique_hashes[index] = 0;

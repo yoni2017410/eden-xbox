@@ -125,15 +125,11 @@ public:
 
     void Dump(u64 pipeline_hash, u64 shader_hash) override;
 
-<<<<<<< HEAD
     void DumpToLogFolder(const std::string& file_name) override;
 
-    void Serialize(std::ofstream& file) const;
-=======
     /// with_mesh_state: also the mesh registers and pass-through header of task and mesh
     /// programs (only the mesh pipeline file carries them).
     void Serialize(std::ofstream& file, bool with_mesh_state = false) const;
->>>>>>> eglantine/nx2
 
     bool HasHLEMacroState() const override {
         return has_hle_engine_state;
@@ -150,10 +146,6 @@ public:
 protected:
     std::optional<u64> TryFindSize();
 
-<<<<<<< HEAD
-    std::optional<Tegra::Texture::TICEntry> ReadTextureInfo(GPUVAddr tic_addr, u32 tic_limit,
-                                                            bool via_header_index, u32 raw);
-=======
     /// Adopts an already lowered native program, or captures and lowers it when there is none.
     void InitializeNativeCode(std::shared_ptr<const LoweredNativeCode> lowered,
                               u32 source_header_size = 128, bool geometry = false);
@@ -166,9 +158,8 @@ protected:
     bool native_compact_tensor{};
     std::shared_ptr<const LoweredNativeCode> lowered_native;
 
-    Tegra::Texture::TICEntry ReadTextureInfo(GPUVAddr tic_addr, u32 tic_limit,
-                                             bool via_header_index, u32 raw);
->>>>>>> eglantine/nx2
+    std::optional<Tegra::Texture::TICEntry> ReadTextureInfo(GPUVAddr tic_addr, u32 tic_limit,
+                                                            bool via_header_index, u32 raw);
 
     Tegra::MemoryManager* gpu_memory{};
     GPUVAddr program_base{};

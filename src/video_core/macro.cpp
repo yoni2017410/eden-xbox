@@ -7,13 +7,10 @@
 // SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
-<<<<<<< HEAD
 #include <atomic>
-=======
 #include <array>
 #include <cstdlib>
 #include <unordered_set>
->>>>>>> eglantine/nx2
 #include <cstring>
 #include <exception>
 #include <utility>
@@ -1412,33 +1409,6 @@ static void Dump(u64 hash, std::span<const u32> code, bool decompiled = false) {
 
 void MacroEngine::Execute(Core::System& system, Engines::Maxwell3D& maxwell3d, u32 method,
                           std::span<const u32> parameters) {
-<<<<<<< HEAD
-    const u32 outer_macro = std::exchange(VideoCore::Perf::current_macro, method);
-    SCOPE_EXIT {
-        VideoCore::Perf::current_macro = outer_macro;
-    };
-    const bool profile = VideoCore::Perf::DetailedGpuProfileEnabled();
-    const auto profile_start = profile ? std::chrono::steady_clock::now()
-                                       : std::chrono::steady_clock::time_point{};
-    const u64 nested_start =
-        profile ? VideoCore::Perf::ReadCounter(VideoCore::Perf::Counter::DrawNs) +
-                      VideoCore::Perf::ReadCounter(VideoCore::Perf::Counter::ClearNs) +
-                      VideoCore::Perf::ReadCounter(VideoCore::Perf::Counter::DispatchNs)
-                : 0;
-    const auto finish_profile = [&](u64 hash) {
-        if (!profile) {
-            return;
-        }
-        const u64 total_ns = static_cast<u64>(std::chrono::duration_cast<std::chrono::nanoseconds>(
-                                                  std::chrono::steady_clock::now() - profile_start)
-                                                  .count());
-        const u64 nested_ns = VideoCore::Perf::ReadCounter(VideoCore::Perf::Counter::DrawNs) +
-                                  VideoCore::Perf::ReadCounter(VideoCore::Perf::Counter::ClearNs) +
-                                  VideoCore::Perf::ReadCounter(VideoCore::Perf::Counter::DispatchNs) -
-                              nested_start;
-        VideoCore::Perf::RecordMacroProfile(method, hash, total_ns, nested_ns);
-    };
-=======
     VideoCommon::Nx2Profile::Scope profile_scope{VideoCommon::Nx2Profile::Zone::Macro};
     if (native_turing) {
         maxwell3d.RefreshParameters();
@@ -1655,7 +1625,31 @@ void MacroEngine::Execute(Core::System& system, Engines::Maxwell3D& maxwell3d, u
         }
         return;
     }
->>>>>>> eglantine/nx2
+    const u32 outer_macro = std::exchange(VideoCore::Perf::current_macro, method);
+    SCOPE_EXIT {
+        VideoCore::Perf::current_macro = outer_macro;
+    };
+    const bool profile = VideoCore::Perf::DetailedGpuProfileEnabled();
+    const auto profile_start = profile ? std::chrono::steady_clock::now()
+                                       : std::chrono::steady_clock::time_point{};
+    const u64 nested_start =
+        profile ? VideoCore::Perf::ReadCounter(VideoCore::Perf::Counter::DrawNs) +
+                      VideoCore::Perf::ReadCounter(VideoCore::Perf::Counter::ClearNs) +
+                      VideoCore::Perf::ReadCounter(VideoCore::Perf::Counter::DispatchNs)
+                : 0;
+    const auto finish_profile = [&](u64 hash) {
+        if (!profile) {
+            return;
+        }
+        const u64 total_ns = static_cast<u64>(std::chrono::duration_cast<std::chrono::nanoseconds>(
+                                                  std::chrono::steady_clock::now() - profile_start)
+                                                  .count());
+        const u64 nested_ns = VideoCore::Perf::ReadCounter(VideoCore::Perf::Counter::DrawNs) +
+                                  VideoCore::Perf::ReadCounter(VideoCore::Perf::Counter::ClearNs) +
+                                  VideoCore::Perf::ReadCounter(VideoCore::Perf::Counter::DispatchNs) -
+                              nested_start;
+        VideoCore::Perf::RecordMacroProfile(method, hash, total_ns, nested_ns);
+    };
     const auto execute_variant = [&system, &maxwell3d, &parameters,
                                   method](AnyCachedMacro& cached) {
         if (std::holds_alternative<MacroInterpreterImpl>(cached) ||
