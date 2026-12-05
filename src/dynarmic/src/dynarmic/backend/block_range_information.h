@@ -13,10 +13,7 @@
 
 #include <vector>
 
-<<<<<<< HEAD
 #include <boost/icl/discrete_interval.hpp>
-=======
->>>>>>> eglantine/nx2
 #include <boost/icl/interval_set.hpp>
 #include "common/container/unordered_set.h"
 
@@ -33,7 +30,6 @@ class BlockRangeInformation {
 public:
     void AddRange(boost::icl::discrete_interval<P> range, IR::LocationDescriptor location);
     void ClearCache();
-<<<<<<< HEAD
     /// The blocks overlapping `ranges`, which are forgotten here.
     ::Common::unordered_set<IR::LocationDescriptor> InvalidateRanges(const boost::icl::interval_set<P>& ranges);
 
@@ -46,20 +42,6 @@ private:
     };
     void InvalidatePage(P page, P first, P last, ::Common::unordered_set<IR::LocationDescriptor>& erase_locations);
     ::Common::unordered_map<P, std::vector<Entry>> pages;
-=======
-    ::Common::unordered_set<IR::LocationDescriptor> InvalidateRanges(const boost::icl::interval_set<P>& invalidated);
-
-private:
-    /// The guest code [first, last] a block was translated from. Code is invalidated rarely (when
-    /// it is unmapped or reprotected), so a list scanned then costs least: an interval map of
-    /// block sets held ~300 bytes per block.
-    struct Range {
-        P first;
-        P last;
-        IR::LocationDescriptor location;
-    };
-    std::vector<Range> ranges;
->>>>>>> eglantine/nx2
 };
 
 }  // namespace Dynarmic::Backend

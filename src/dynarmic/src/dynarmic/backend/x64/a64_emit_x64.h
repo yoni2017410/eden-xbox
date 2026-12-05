@@ -159,12 +159,7 @@ public:
     A64EmitX64Hooks hooks;
     RegAlloc reg_alloc; //reusable reg alloc
     BlockRangeInformation<u64> block_ranges;
-<<<<<<< HEAD
     ::Common::unordered_map<u64, FastmemPatchInfo> fastmem_patch_info;
-=======
-    std::array<FastDispatchEntry, fast_dispatch_table_size> fast_dispatch_table;
-    std::vector<FastmemPatchInfo> fastmem_patch_info;  // sorted by rip
->>>>>>> eglantine/nx2
     ::Common::unordered_map<std::tuple<bool, size_t, int, int>, void (*)()> read_fallbacks;
     ::Common::unordered_map<std::tuple<bool, size_t, int, int>, void (*)()> write_fallbacks;
     ::Common::unordered_map<std::tuple<bool, size_t, int, int>, void (*)()> exclusive_write_fallbacks;

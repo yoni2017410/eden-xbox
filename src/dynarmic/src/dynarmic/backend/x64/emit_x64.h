@@ -119,7 +119,6 @@ public:
     virtual bool EmitTerminal(IR::Term::Terminal const& terminal, IR::LocationDescriptor initial_location, bool is_single_step) noexcept = 0;
 
     // Patching
-<<<<<<< HEAD
     enum class PatchKind : std::uint64_t { Jg, Jz, Jmp, MovRcx };
     /// A site in emitted code that jumps to (or loads) a block's entrypoint, packed in one word:
     /// the address in the low 48 bits (user-mode x64 addresses fit), the distance to the site's
@@ -153,18 +152,6 @@ public:
     void AddPatchSite(const IR::LocationDescriptor& target_desc, PatchKind kind);
     void AddPatchSite(const IR::LocationDescriptor& target_desc, PatchSite site);
     /// Points every site linked to `target_desc` at `target_code_ptr`, or unlinks them (nullptr).
-=======
-    enum class PatchKind : u32 { Jg, Jz, Jmp, MovRcx };
-    /// Places in emitted code that jump to a block (or load its entrypoint), patched when it is
-    /// compiled or invalidated: each the place's offset in the code space times four plus its
-    /// PatchKind, 0 when unused. Most blocks are linked from one or two places.
-    struct PatchInformation {
-        std::array<u32, 2> first{};
-        std::unique_ptr<std::vector<u32>> rest;
-    };
-    /// Records that the code about to be emitted at the current position is a patch of `kind`.
-    void AddPatchLocation(const IR::LocationDescriptor& target_desc, PatchKind kind);
->>>>>>> eglantine/nx2
     void Patch(const IR::LocationDescriptor& target_desc, CodePtr target_code_ptr);
     /// Retargets one site. The default re-emits it in place with EmitPatch*.
     virtual void ApplyPatch(PatchSite site, const IR::LocationDescriptor& target_desc, CodePtr target_code_ptr);

@@ -106,11 +106,7 @@ void EmitX64::PushRSBHelper(Xbyak::Reg64 loc_desc_reg, Xbyak::Reg64 index_reg, I
 
     code.mov(index_reg.cvt32(), dword[code.ABI_JIT_PTR + code.GetJitStateInfo().offsetof_rsb_ptr]);
     code.mov(loc_desc_reg, target.Value());
-<<<<<<< HEAD
     AddPatchSite(target, PatchKind::MovRcx);
-=======
-    AddPatchLocation(target, PatchKind::MovRcx);
->>>>>>> eglantine/nx2
     EmitPatchMovRcx(target_code_ptr);
     code.mov(qword[code.ABI_JIT_PTR + index_reg * 8 + code.GetJitStateInfo().offsetof_rsb_location_descriptors], loc_desc_reg);
     code.mov(qword[code.ABI_JIT_PTR + index_reg * 8 + code.GetJitStateInfo().offsetof_rsb_codeptrs], rcx);
@@ -393,7 +389,6 @@ void EmitX64::AddPatchLocation(const IR::LocationDescriptor& target_desc, PatchK
 void EmitX64::Patch(const IR::LocationDescriptor& target_desc, CodePtr target_code_ptr) {
     const auto it = patch_information.find(target_desc);
     if (it == patch_information.end()) {
-<<<<<<< HEAD
         return; // No incoming links: do not allocate four empty patch lists for this block.
     }
     const CodePtr save_code_ptr = code.getCurr();
@@ -422,43 +417,6 @@ void EmitX64::ApplyPatch(PatchSite site, const IR::LocationDescriptor& target_de
         EmitPatchMovRcx(target_code_ptr);
         break;
     }
-=======
-        return;
-    }
-    const CodePtr save_code_ptr = code.getCurr();
-    const auto patch = [&](u32 entry) {
-        code.SetCodePtr(static_cast<const u8*>(code.getCode()) + (entry >> 2));
-        switch (PatchKind(entry & 3)) {
-        case PatchKind::Jg:
-            EmitPatchJg(target_desc, target_code_ptr);
-            break;
-        case PatchKind::Jz:
-            EmitPatchJz(target_desc, target_code_ptr);
-            break;
-        case PatchKind::Jmp:
-            EmitPatchJmp(target_desc, target_code_ptr);
-            break;
-        case PatchKind::MovRcx:
-            EmitPatchMovRcx(target_code_ptr);
-            break;
-        }
-    };
-    for (const u32 entry : it->second.first) {
-        if (entry != 0) {
-            patch(entry);
-        }
-    }
-    if (it->second.rest) {
-        for (const u32 entry : *it->second.rest) {
-            patch(entry);
-        }
-    }
-    code.SetCodePtr(save_code_ptr);
-}
-
-void EmitX64::Unpatch(const IR::LocationDescriptor& target_desc) {
-    Patch(target_desc, nullptr);
->>>>>>> eglantine/nx2
 }
 
 void EmitX64::AddPatchSite(const IR::LocationDescriptor& target_desc, PatchKind kind) {

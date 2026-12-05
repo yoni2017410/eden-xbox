@@ -28,11 +28,8 @@
 #include "dynarmic/backend/x64/perf_map.h"
 #include "dynarmic/common/spin_lock_x64.h"
 #include "dynarmic/interface/exclusive_monitor.h"
-<<<<<<< HEAD
 #include "dynarmic/interface/jit_profile.h"
-=======
 #include "dynarmic/interface/jit_stats.h"
->>>>>>> eglantine/nx2
 
 namespace Dynarmic::Backend::X64 {
 

@@ -905,13 +905,9 @@ void EmitX64::EmitVectorCountLeadingZeros16(EmitContext& ctx, IR::Inst* inst) {
         // then subtract 16-bit cuz of the zext32
         /*4*/ code.vpmovzxwd(tmp0.cvt256(), tmp0);
         /*4*/ code.vplzcntd(tmp0.cvt256(), tmp0.cvt256());
-<<<<<<< HEAD
         // an XMM vpackusdw reads only the low half of the YMM: bring lanes 4-7 down for it
         /*3*/ code.vextracti128(tmp1, tmp0.cvt256(), 1);
         /*1*/ code.vpackusdw(tmp0, tmp0, tmp1);
-=======
-              code.vpmovdw(tmp0, tmp0.cvt256());
->>>>>>> eglantine/nx2
         /*1*/ code.vpaddw(tmp0, tmp0, code.BConst<16>(xword, 65520));
         /*4*/ code.vzeroupper();
         ctx.reg_alloc.DefineValue(code, inst, tmp0);
