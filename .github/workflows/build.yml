@@ -306,7 +306,7 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: devcert
-          key: dev-signing-cert-v1
+          key: dev-signing-cert-berry-v1
 
       - name: Make test signing certificate
         if: steps.devcert.outcome == 'success' && steps.devcert.outputs.cache-hit != 'true'
@@ -331,7 +331,7 @@ jobs:
         uses: actions/cache/save@v6
         with:
           path: devcert
-          key: dev-signing-cert-v1
+          key: dev-signing-cert-berry-v1
 
       - name: Use test signing certificate
         if: steps.devcert.outcome == 'success'
