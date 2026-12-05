@@ -21,7 +21,7 @@ namespace Shader::Maxwell {
                                            Flow::CFG& cfg, const HostTranslateInfo& host_info);
 
 // Expand guest passthrough before SSA/info collection; idempotent and preserves guest semantics.
-void LowerGeometryPassthrough(IR::Program& program);
+void LowerGeometryPassthrough(IR::Program& program, const HostTranslateInfo& host_info);
 
 [[nodiscard]] IR::Program MergeDualVertexPrograms(IR::Program& vertex_a, IR::Program& vertex_b,
                                                   Environment& env_vertex_b);
