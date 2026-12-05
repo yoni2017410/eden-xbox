@@ -33,14 +33,13 @@ UNIFORM(3) uint block_size;
 UNIFORM(4) uint x_shift;
 UNIFORM(5) uint block_height;
 UNIFORM(6) uint block_height_mask;
-<<<<<<< HEAD
 #ifdef D3D12_ASTC
 UNIFORM(7) uint input_words;
 UNIFORM(8) uint first_block_row;
-#endif
-=======
+UNIFORM(9) uint native_tiling;
+#else
 UNIFORM(7) uint native_tiling;
->>>>>>> eglantine/nx2
+#endif
 END_PUSH_CONSTANTS
 
 struct EncodingData {

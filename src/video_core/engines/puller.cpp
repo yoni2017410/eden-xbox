@@ -726,15 +726,12 @@ void Puller::CallPullerMethod(DmaPusher& dma_pusher, const MethodCall& method_ca
     }
     default:
         LOG_ERROR(HW_GPU, "Special puller engine method {:X} not implemented", method);
-<<<<<<< HEAD
         VideoCommon::GeoHunt::CommandGarbage("puller", method_call.method,
                                              method_call.argument);
-=======
         if (static bool dumped = false; g_nx2_ampere && !dumped) {
             dumped = true;
             dma_pusher.DumpCurrentEntry("unknown host method");
         }
->>>>>>> eglantine/nx2
         break;
     }
 }

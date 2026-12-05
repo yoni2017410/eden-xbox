@@ -121,34 +121,20 @@ void SyncpointManager::PulseRaise(u32 syncpoint_id, u32 guest_value, u32 host_va
 }
 
 void SyncpointManager::Increment(std::atomic<u32>& syncpoint, std::condition_variable& wait_cv,
-<<<<<<< HEAD
-                                 std::list<RegisteredAction>& action_storage) {
-    auto new_value{syncpoint.fetch_add(1, std::memory_order_acq_rel) + 1};
-
-    std::unique_lock lk(guard);
-    // The actions are sorted by value: when the first one is not due, none is. An empty list
-    // still allocates its head node, on every increment.
-    if (action_storage.empty() || action_storage.front().expected_value > new_value) {
-        wait_cv.notify_all();
-        return;
-=======
                                  std::list<RegisteredAction>& action_storage,
                                  std::optional<u32> mirrored_id) {
-    std::scoped_lock lk(guard);
+    std::unique_lock lk(guard);
     if (mirrored_id && guest_mirror) {
         // Before the value is published: the lock-free ready checks in RegisterAction and Wait
         // must not see it ahead of the page.
         guest_mirror(*mirrored_id, syncpoint.load(std::memory_order_relaxed) + 1);
     }
     const u32 new_value{syncpoint.fetch_add(1, std::memory_order_acq_rel) + 1};
-    auto it = action_storage.begin();
-    while (it != action_storage.end()) {
-        if (it->expected_value > new_value) {
-            break;
-        }
-        it->action();
-        it = action_storage.erase(it);
->>>>>>> eglantine/nx2
+    // The actions are sorted by value: when the first one is not due, none is. An empty list
+    // still allocates its head node, on every increment.
+    if (action_storage.empty() || action_storage.front().expected_value > new_value) {
+        wait_cv.notify_all();
+        return;
     }
     std::list<RegisteredAction> ready;
     TakeReady(action_storage, new_value, ready);

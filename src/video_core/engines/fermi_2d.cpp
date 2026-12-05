@@ -7,16 +7,13 @@
 // SPDX-FileCopyrightText: Copyright 2018 yuzu Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
-<<<<<<< HEAD
 #include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <utility>
-=======
 #include <mutex>
 #include <set>
 #include <cstdlib>
->>>>>>> eglantine/nx2
 #include "common/assert.h"
 #include "common/logging.h"
 #include "video_core/geometry_hunt.h"

@@ -70,6 +70,7 @@ struct AstcDecode {
     u32 layers;
     u32 input_words;
     u32 first_block_row;
+    u32 native_tiling; ///< Switch 2 GOB layout (ImageInfo::native_tiling)
 };
 
 /// One guest BC1-5 or BC7 mip decoded on the GPU (d3d12_bcn_decoder.comp) into its
@@ -90,6 +91,7 @@ struct BcnDecode {
     u32 blocks_y;
     u32 layers;
     u32 input_words;
+    u32 native_tiling; ///< Switch 2 GOB layout (ImageInfo::native_tiling)
 };
 
 /// One horizontal RGBA8 band encoded as BC3, BC1 without its alpha or BC4 of its alpha alone,
@@ -132,6 +134,7 @@ struct BlockLinearUnswizzle {
     u32 rows;      ///< rows of texel blocks in the band
     u32 first_row;
     u32 row_pitch_words;
+    u32 native_tiling; ///< Switch 2 GOB layout (ImageInfo::native_tiling)
 };
 
 /// Draws Eden's host blit and clear shaders into guest images: the D3D12 counterpart of Vulkan's

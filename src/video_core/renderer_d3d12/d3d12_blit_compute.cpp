@@ -59,7 +59,7 @@ constexpr u32 PACK_GROUP_SIZE = 8;
 constexpr u32 ASTC_CONSTANTS_PARAM = 0;
 constexpr u32 ASTC_SOURCE_PARAM = 1;
 constexpr u32 ASTC_DESTINATION_PARAM = 2;
-constexpr u32 ASTC_CONSTANT_WORDS = 9;
+constexpr u32 ASTC_CONSTANT_WORDS = 10;
 constexpr u32 ASTC_GROUP_SIZE = 8;
 
 constexpr u32 BC3_CONSTANTS_PARAM = 0;
@@ -136,7 +136,7 @@ void BlitImageHelper::UnswizzleBlockLinear(const BlockLinearUnswizzle& unswizzle
         unswizzle.source_offset, unswizzle.source_bytes, unswizzle.block_size,
         unswizzle.x_shift,       unswizzle.block_height, unswizzle.block_height_mask,
         unswizzle.row_words,     unswizzle.rows,         unswizzle.first_row,
-        unswizzle.row_pitch_words, 0,                    0,
+        unswizzle.row_pitch_words, 0,                    unswizzle.native_tiling,
     };
     cmd->SetComputeRoot32BitConstants(PACK_CONSTANTS_PARAM, PACK_CONSTANT_WORDS, constants.data(),
                                       0);
@@ -224,7 +224,7 @@ void BlitImageHelper::DecodeAstc(const AstcDecode& decode) {
     const std::array<u32, ASTC_CONSTANT_WORDS> constants{
         decode.block_width, decode.block_height,     decode.layer_stride,         decode.block_size,
         decode.x_shift,     decode.gob_block_height, decode.gob_block_height_mask,
-        decode.input_words, decode.first_block_row,
+        decode.input_words, decode.first_block_row, decode.native_tiling,
     };
     cmd->SetComputeRoot32BitConstants(ASTC_CONSTANTS_PARAM, ASTC_CONSTANT_WORDS, constants.data(),
                                       0);
@@ -276,6 +276,7 @@ void BlitImageHelper::DecodeBcn(const BcnDecode& decode) {
         decode.mode,     decode.layer_stride,     decode.block_size,
         decode.x_shift,  decode.gob_block_height, decode.gob_block_height_mask,
         decode.input_words, decode.blocks_x,      decode.blocks_y,
+        decode.native_tiling,
     };
     cmd->SetComputeRoot32BitConstants(ASTC_CONSTANTS_PARAM, ASTC_CONSTANT_WORDS, constants.data(),
                                       0);

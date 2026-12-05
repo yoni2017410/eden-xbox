@@ -194,15 +194,11 @@ protected:
                 const auto in_range2 = [&](const std::pair<u32, QueryLocation>& pair) {
                     return in_range(pair.first);
                 };
-<<<<<<< HEAD
                 cached_entries.fetch_sub(erase_if(contents, in_range2),
                                          std::memory_order_relaxed);
-=======
-                erase_if(contents, in_range2);
                 if (contents.empty()) {
                     cached_queries.erase(it);
                 }
->>>>>>> eglantine/nx2
             }
         }
     }

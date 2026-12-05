@@ -122,6 +122,7 @@ void TextureCacheRuntime::UnswizzleImageUpload(
                     .rows = rows,
                     .first_row = first_row,
                     .row_pitch_words = row_pitch / 4,
+                    .native_tiling = image.info.native_tiling ? 1U : 0U,
                 });
                 TransitionBuffer(commands, scratch.Get(), scratch_state,
                                  D3D12_RESOURCE_STATE_COPY_SOURCE);

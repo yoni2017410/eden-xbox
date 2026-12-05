@@ -29,7 +29,7 @@ layout(push_constant) uniform Params {
     uint first_row;
     uint row_pitch_words;
     uint destination_offset_words;
-    uint unused;
+    uint native_tiling; // Switch 2 GOBs swap offset bits 5 and 6
 };
 
 uint SwizzleTable(uint pos) {
@@ -55,7 +55,12 @@ void main() {
     offset += (gob_y >> block_height) * block_size;
     offset += (gob_y & block_height_mask) << 9;
     offset += (x_bytes >> 6) << x_shift;
-    offset += SwizzleTable((row & 7) * 64 + (x_bytes & 63));
+    uint swizzle = SwizzleTable((row & 7) * 64 + (x_bytes & 63));
+    if (native_tiling != 0) {
+        const uint difference = ((swizzle >> 5) ^ (swizzle >> 6)) & 1;
+        swizzle ^= (difference << 5) | (difference << 6);
+    }
+    offset += swizzle;
     const uint word = source_bytes >= 4 && offset <= source_bytes - 4 ? source_words[offset / 4]
                                                                        : 0;
     destination_words[destination_offset_words + y * row_pitch_words + x] = word;

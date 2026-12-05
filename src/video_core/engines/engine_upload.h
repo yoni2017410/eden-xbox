@@ -90,12 +90,9 @@ private:
     void ProcessData(std::span<const u8> read_buffer);
     bool DestinationFits(u64 size);
 
-<<<<<<< HEAD
     u64 dropped_uploads = 0;
-=======
     bool native_partial{};
     u32 flushed_offset{};
->>>>>>> eglantine/nx2
     u32 write_offset = 0;
     u32 copy_size = 0;
     Common::ScratchBuffer<u8> inner_buffer;

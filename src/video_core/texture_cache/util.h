@@ -55,7 +55,6 @@ struct HostRowLayout {
 
 [[nodiscard]] u32 CalculateConvertedSizeBytes(const ImageInfo& info) noexcept;
 
-<<<<<<< HEAD
 /// How ASTC 2D arrays are stored on D3D12. Recompressed BC arrays can be read from the wrong
 /// place in some layers on the Series (the texture unit and the copy engine disagree), so:
 ///  - Auto (the default): BC, and the backend probes each new array's layers once
@@ -112,10 +111,8 @@ void DetectOpaqueAstc(ImageInfo& info, std::span<const u8> guest_blocks) noexcep
 /// uncompressed (SetAstcArrayRecompression), and BC1 for BC3 when the image has no alpha
 /// (SetOpaqueAstcToBc1).
 [[nodiscard]] Settings::AstcRecompression AstcRecompressionFor(const ImageInfo& info) noexcept;
-=======
 /// True if no 16-byte ASTC block in `data` decodes to alpha below 1.
 [[nodiscard]] bool AstcDataLooksOpaque(std::span<const u8> data) noexcept;
->>>>>>> eglantine/nx2
 
 [[nodiscard]] u32 CalculateLayerStride(const ImageInfo& info) noexcept;
 

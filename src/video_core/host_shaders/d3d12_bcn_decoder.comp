@@ -21,6 +21,7 @@ layout(push_constant) uniform PushConstants {
     uint input_words;
     uint blocks_x;
     uint blocks_y;
+    uint native_tiling; // Switch 2 GOBs swap offset bits 5 and 6
 };
 
 layout(binding = 0, std430) readonly restrict buffer InputBuffer {
@@ -365,7 +366,12 @@ void main() {
     offset += (block_y >> block_height) * block_size;
     offset += (block_y & block_height_mask) << GOB_SIZE_SHIFT;
     offset += (pos.x >> GOB_SIZE_X_SHIFT) << x_shift;
-    offset += SwizzleOffset(pos);
+    uint swizzle = SwizzleOffset(pos);
+    if (native_tiling != 0u) {
+        const uint difference = ((swizzle >> 5u) ^ (swizzle >> 6u)) & 1u;
+        swizzle ^= (difference << 5u) | (difference << 6u);
+    }
+    offset += swizzle;
 
     // The raw view is bounded already; a malformed layout still reads zeros, not past it.
     const uint word = offset / 4u;

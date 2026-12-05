@@ -159,103 +159,9 @@ add_library(video_core STATIC
     renderer_null/renderer_null.cpp
     renderer_null/renderer_null.h
 
-<<<<<<< HEAD
     # Pipeline state and dirty tracking shared by the Vulkan and D3D12 renderers
     renderer_vulkan/fixed_pipeline_state.cpp
     renderer_vulkan/fixed_pipeline_state.h
-=======
-    # Vulkan
-    renderer_vulkan/present/anti_alias_pass.h
-    renderer_vulkan/present/filters.cpp
-    renderer_vulkan/present/filters.h
-    renderer_vulkan/present/fsr.cpp
-    renderer_vulkan/present/fsr.h
-    renderer_vulkan/present/fsr3.cpp
-    renderer_vulkan/present/fsr3.h
-    renderer_vulkan/present/fxaa.cpp
-    renderer_vulkan/present/fxaa.h
-    renderer_vulkan/present/layer.cpp
-    renderer_vulkan/present/layer.h
-    renderer_vulkan/present/present_push_constants.h
-    renderer_vulkan/present/smaa.cpp
-    renderer_vulkan/present/smaa.h
-    renderer_vulkan/present/sgsr.cpp
-    renderer_vulkan/present/sgsr.h
-    renderer_vulkan/present/util.cpp
-    renderer_vulkan/present/util.h
-    renderer_vulkan/present/window_adapt_pass.cpp
-    renderer_vulkan/present/window_adapt_pass.h
-    renderer_vulkan/blit_image.cpp
-    renderer_vulkan/blit_image.h
-    renderer_vulkan/fixed_pipeline_state.cpp
-    renderer_vulkan/fixed_pipeline_state.h
-    renderer_vulkan/framebuffer_limits.h
-    renderer_vulkan/maxwell_to_vk.cpp
-    renderer_vulkan/maxwell_to_vk.h
-    renderer_vulkan/pipeline_cache_dir.cpp
-    renderer_vulkan/pipeline_cache_dir.h
-    renderer_vulkan/pipeline_helper.h
-    renderer_vulkan/pipeline_optimization.h
-    renderer_vulkan/pipeline_statistics.cpp
-    renderer_vulkan/pipeline_statistics.h
-    renderer_vulkan/renderer_vulkan.h
-    renderer_vulkan/renderer_vulkan.cpp
-    renderer_vulkan/vk_blit_screen.cpp
-    renderer_vulkan/vk_blit_screen.h
-    renderer_vulkan/vk_buffer_cache_base.cpp
-    renderer_vulkan/vk_buffer_cache.cpp
-    renderer_vulkan/vk_buffer_cache.h
-    renderer_vulkan/vk_command_pool.cpp
-    renderer_vulkan/vk_command_pool.h
-    renderer_vulkan/vk_compute_pass.cpp
-    renderer_vulkan/vk_compute_pass.h
-    renderer_vulkan/vk_fsr3_upscaler.cpp
-    renderer_vulkan/vk_fsr3_upscaler.h
-    renderer_vulkan/vk_dlss_network_probe.cpp
-    renderer_vulkan/vk_dlss_network_probe.h
-    renderer_vulkan/vk_camera_motion_pass.cpp
-    renderer_vulkan/vk_camera_motion_pass.h
-    renderer_vulkan/vk_compute_pipeline.cpp
-    renderer_vulkan/vk_driver_build_report.cpp
-    renderer_vulkan/vk_driver_build_report.h
-    renderer_vulkan/vk_compute_pipeline.h
-    renderer_vulkan/vk_cooperative_hmma_test.cpp
-    renderer_vulkan/vk_cooperative_hmma_test.h
-    renderer_vulkan/vk_descriptor_buffer.cpp
-    renderer_vulkan/vk_descriptor_buffer.h
-    renderer_vulkan/vk_descriptor_pool.cpp
-    renderer_vulkan/vk_descriptor_pool.h
-    renderer_vulkan/vk_fence_manager.cpp
-    renderer_vulkan/vk_fence_manager.h
-    renderer_vulkan/vk_frame_dump.cpp
-    renderer_vulkan/vk_frame_dump.h
-    renderer_vulkan/vk_graphics_pipeline.cpp
-    renderer_vulkan/vk_graphics_pipeline.h
-    renderer_vulkan/vk_multi_range_buffer.cpp
-    renderer_vulkan/vk_multi_range_buffer.h
-    renderer_vulkan/vk_master_semaphore.cpp
-    renderer_vulkan/vk_master_semaphore.h
-    renderer_vulkan/vk_pipeline_cache.cpp
-    renderer_vulkan/vk_pipeline_cache.h
-    renderer_vulkan/vk_present_manager.cpp
-    renderer_vulkan/vk_present_manager.h
-    renderer_vulkan/vk_query_cache.cpp
-    renderer_vulkan/vk_query_cache.h
-    renderer_vulkan/vk_rasterizer.cpp
-    renderer_vulkan/upload_batch.h
-    renderer_vulkan/vk_rasterizer.h
-    renderer_vulkan/vk_render_pass_cache.cpp
-    renderer_vulkan/vk_render_pass_cache.h
-    renderer_vulkan/vk_resource_pool.cpp
-    renderer_vulkan/vk_resource_pool.h
-    renderer_vulkan/vk_scheduler.cpp
-    renderer_vulkan/vk_scheduler.h
-    renderer_vulkan/fragment_barrier_state.h
-    renderer_vulkan/vk_shader_util.cpp
-    renderer_vulkan/vk_shader_util.h
-    renderer_vulkan/vk_staging_buffer_pool.cpp
-    renderer_vulkan/vk_staging_buffer_pool.h
->>>>>>> eglantine/nx2
     renderer_vulkan/vk_state_tracker.cpp
     renderer_vulkan/vk_state_tracker.h
 
@@ -329,6 +235,8 @@ if (ENABLE_VULKAN)
         renderer_vulkan/present/filters.h
         renderer_vulkan/present/fsr.cpp
         renderer_vulkan/present/fsr.h
+        renderer_vulkan/present/fsr3.cpp
+        renderer_vulkan/present/fsr3.h
         renderer_vulkan/present/fxaa.cpp
         renderer_vulkan/present/fxaa.h
         renderer_vulkan/present/layer.cpp
@@ -344,9 +252,13 @@ if (ENABLE_VULKAN)
         renderer_vulkan/present/window_adapt_pass.h
         renderer_vulkan/blit_image.cpp
         renderer_vulkan/blit_image.h
+        renderer_vulkan/framebuffer_limits.h
         renderer_vulkan/maxwell_to_vk.cpp
         renderer_vulkan/maxwell_to_vk.h
+        renderer_vulkan/pipeline_cache_dir.cpp
+        renderer_vulkan/pipeline_cache_dir.h
         renderer_vulkan/pipeline_helper.h
+        renderer_vulkan/pipeline_optimization.h
         renderer_vulkan/pipeline_statistics.cpp
         renderer_vulkan/pipeline_statistics.h
         renderer_vulkan/renderer_vulkan.h
@@ -360,6 +272,16 @@ if (ENABLE_VULKAN)
         renderer_vulkan/vk_command_pool.h
         renderer_vulkan/vk_compute_pass.cpp
         renderer_vulkan/vk_compute_pass.h
+        renderer_vulkan/vk_fsr3_upscaler.cpp
+        renderer_vulkan/vk_fsr3_upscaler.h
+        renderer_vulkan/vk_dlss_network_probe.cpp
+        renderer_vulkan/vk_dlss_network_probe.h
+        renderer_vulkan/vk_camera_motion_pass.cpp
+        renderer_vulkan/vk_camera_motion_pass.h
+        renderer_vulkan/vk_driver_build_report.cpp
+        renderer_vulkan/vk_driver_build_report.h
+        renderer_vulkan/vk_cooperative_hmma_test.cpp
+        renderer_vulkan/vk_cooperative_hmma_test.h
         renderer_vulkan/vk_compute_pipeline.cpp
         renderer_vulkan/vk_compute_pipeline.h
         renderer_vulkan/vk_descriptor_buffer.cpp
@@ -368,6 +290,8 @@ if (ENABLE_VULKAN)
         renderer_vulkan/vk_descriptor_pool.h
         renderer_vulkan/vk_fence_manager.cpp
         renderer_vulkan/vk_fence_manager.h
+        renderer_vulkan/vk_frame_dump.cpp
+        renderer_vulkan/vk_frame_dump.h
         renderer_vulkan/vk_graphics_pipeline.cpp
         renderer_vulkan/vk_graphics_pipeline.h
         renderer_vulkan/vk_multi_range_buffer.cpp
@@ -382,12 +306,14 @@ if (ENABLE_VULKAN)
         renderer_vulkan/vk_query_cache.h
         renderer_vulkan/vk_rasterizer.cpp
         renderer_vulkan/vk_rasterizer.h
+        renderer_vulkan/upload_batch.h
         renderer_vulkan/vk_render_pass_cache.cpp
         renderer_vulkan/vk_render_pass_cache.h
         renderer_vulkan/vk_resource_pool.cpp
         renderer_vulkan/vk_resource_pool.h
         renderer_vulkan/vk_scheduler.cpp
         renderer_vulkan/vk_scheduler.h
+        renderer_vulkan/fragment_barrier_state.h
         renderer_vulkan/vk_shader_util.cpp
         renderer_vulkan/vk_shader_util.h
         renderer_vulkan/vk_staging_buffer_pool.cpp
@@ -802,8 +728,9 @@ endif()
 # NVIDIA DLSS through NVIDIA Streamline, in place of a game's DLSS (before FSR 3.1) when the
 # setting is on. Only Streamline's MIT-licensed headers are compiled in and nothing of NVIDIA's is
 # linked or copied: sl.interposer.dll and the DLSS plugins are loaded at run time from the user's PC.
+# Vulkan only, so never in the Xbox (WindowsStore) build.
 cmake_dependent_option(ENABLE_NVIDIA_DLSS "Enable NVIDIA DLSS through NVIDIA Streamline" ON
-                       "MSVC AND ARCHITECTURE_x86_64" OFF)
+                       "MSVC AND ARCHITECTURE_x86_64 AND ENABLE_VULKAN" OFF)
 set(EGLANTINE_STREAMLINE_SDK "" CACHE PATH
     "NVIDIA Streamline SDK directory for its headers (empty: download them)")
 if (ENABLE_NVIDIA_DLSS)

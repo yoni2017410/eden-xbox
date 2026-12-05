@@ -261,7 +261,6 @@ foreach(VARIANT IN ITEMS ${SHADER_TYPE_VARIANTS})
     set(SHADER_HEADERS ${SHADER_HEADERS} ${VARIANT_HEADER_FILE})
 endforeach()
 
-<<<<<<< HEAD
 # D3D12 adds bounded-input and band-offset constants to the shared ASTC decoder without changing
 # Vulkan's push-constant ABI.
 set(D3D12_ASTC_HEADER ${SHADER_DIR}/d3d12_astc_decoder_comp_spv.h)
@@ -274,7 +273,6 @@ add_custom_command(
     MAIN_DEPENDENCY ${CMAKE_CURRENT_SOURCE_DIR}/astc_decoder.comp
 )
 set(SHADER_HEADERS ${SHADER_HEADERS} ${D3D12_ASTC_HEADER})
-=======
 # AMD FidelityFX Super Resolution 3.1 upscaler (externals/FidelityFX-SDK, unmodified): the SDK's
 # Vulkan pass files, compiled with one set of options (render-size motion vectors, reversed depth,
 # HDR colour, reference Lanczos), plus the sharpening and the no-wave-operation SPD variants.
@@ -339,7 +337,6 @@ foreach(VARIANT IN ITEMS ${FSR3_VARIANTS})
     )
     set(SHADER_HEADERS ${SHADER_HEADERS} ${FSR3_HEADER_FILE})
 endforeach()
->>>>>>> eglantine/nx2
 
 foreach(FILEPATH IN ITEMS ${FIDELITYFX_FILES})
     get_filename_component(FILENAME ${FILEPATH} NAME)

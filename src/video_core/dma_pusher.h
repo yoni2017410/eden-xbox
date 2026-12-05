@@ -208,7 +208,6 @@ private:
 
     void CallMethod(u32 argument);
     void CallMultiMethod(const u32* base_start, u32 num_methods);
-<<<<<<< HEAD
     /// Writes the leading CB_DATA words of the current packet as one block; returns how many it
     /// took, 0 to leave them to CallMethod.
     u32 CallConstBufferRun(std::span<const CommandHeader> pending, size_t index);
@@ -216,7 +215,6 @@ private:
     /// registers (no method that acts at once) in one call; returns how many it took, 0 to
     /// leave them to CallMethod (VideoCore::FastPaths).
     u32 StoreRegisterRun(std::span<const CommandHeader> pending, size_t index);
-=======
     bool FrontRun(std::span<const CommandHeader> commands, size_t word_offset, size_t& index);
     void VerifyFrontRun(Engines::Maxwell3D& maxwell3d, std::span<const CommandHeader> commands,
                         size_t word_offset, size_t& index);
@@ -254,7 +252,6 @@ public:
     void FlushGpuWrittenCommands(GPUVAddr address, size_t size);
 
 private:
->>>>>>> eglantine/nx2
 
 public:
     Common::ScratchBuffer<CommandHeader> command_headers; ///< Buffer for list of commands fetched at once

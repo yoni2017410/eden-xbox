@@ -139,6 +139,7 @@ void TextureCacheRuntime::BcnImageUpload(Image& image, const StagingBufferRef& m
             .blocks_y = swizzle.num_tiles.height,
             .layers = layers,
             .input_words = input_words,
+            .native_tiling = params.native_tiling,
         });
         view_descriptors.Free(uav);
         view_descriptors.Free(source_srv);
