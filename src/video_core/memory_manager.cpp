@@ -20,13 +20,10 @@
 #include "core/hle/kernel/k_process.h"
 #include "memory_manager.h"
 #include "video_core/guest_memory.h"
-<<<<<<< HEAD
 #include "video_core/geometry_hunt.h"
 #include "video_core/gpu_written_pages.h"
-=======
 #include "video_core/nx2.h"
 #include "video_core/nx2_perf.h"
->>>>>>> eglantine/nx2
 #include "video_core/host1x/host1x.h"
 #include "video_core/invalidation_accumulator.h"
 #include "video_core/memory_manager.h"
@@ -390,14 +387,7 @@ T MemoryManager::Read(GPUVAddr addr) const {
         return value;
     }
 
-<<<<<<< HEAD
     ReportUnmapped(false, addr);
-=======
-    static std::atomic<u32> reported{};
-    if (reported.fetch_add(1) < 16) {
-        LOG_ERROR(HW_GPU, "Read{} of unmapped GPU address {:#x}", sizeof(T) * 8, addr);
-    }
->>>>>>> eglantine/nx2
 
     return {};
 }
@@ -438,14 +428,7 @@ void MemoryManager::Write(GPUVAddr addr, T data) {
         return;
     }
 
-<<<<<<< HEAD
     ReportUnmapped(true, addr);
-=======
-    static std::atomic<u32> reported{};
-    if (reported.fetch_add(1, std::memory_order_relaxed) < 16) {
-        LOG_ERROR(HW_GPU, "Write{} of unmapped GPU address {:#x}", sizeof(T) * 8, addr);
-    }
->>>>>>> eglantine/nx2
 }
 
 template u8 MemoryManager::Read<u8>(GPUVAddr addr) const;
@@ -598,21 +581,6 @@ void MemoryManager::ReadBlock(GPUVAddr gpu_src_addr, void* dest_buffer, std::siz
 }
 
 void MemoryManager::ReadBlockUnsafe(GPUVAddr gpu_src_addr, void* dest_buffer, const std::size_t size) const {
-<<<<<<< HEAD
-    // Most reads (texture and sampler headers, macro parameters) fit in one mapped big page: the
-    // same copy as ReadBlockImpl's first and only step, without walking the page operation.
-    const std::size_t offset = gpu_src_addr & big_page_mask;
-    if (size <= big_page_size - offset && IsWithinGPUAddressRange(gpu_src_addr) &&
-        GetEntry(gpu_src_addr, true) == EntryType::Mapped) [[likely]] {
-        const std::size_t page_index = gpu_src_addr >> big_page_bits;
-        const DAddr dev_addr = (DAddr(big_page_table_dev[page_index]) << cpu_page_bits) + offset;
-        if (IsBigPageContinuous(page_index)) [[likely]] {
-            std::memcpy(dest_buffer, memory.GetPointer<u8>(dev_addr), size);
-        } else {
-            memory.ReadBlockUnsafe(dev_addr, dest_buffer, size);
-        }
-        return;
-=======
     // Small reads within one 4 KiB page (texture and sampler descriptors, several per draw): one
     // translation and a copy, as Read<T> does, instead of the page walk (~3% of the GPU thread
     // in title 1). Anything else, unmapped or sparse pages included, takes the full path.
@@ -622,7 +590,6 @@ void MemoryManager::ReadBlockUnsafe(GPUVAddr gpu_src_addr, void* dest_buffer, co
             std::memcpy(dest_buffer, pointer, size);
             return;
         }
->>>>>>> eglantine/nx2
     }
     ReadBlockImpl(gpu_src_addr, dest_buffer, size, VideoCommon::CacheType::None, true);
 }
@@ -640,7 +607,6 @@ void MemoryManager::ReadWordsUnsafe(GPUVAddr gpu_src_addr, u32* dest, std::size_
 }
 
 void MemoryManager::WriteBlockImpl(GPUVAddr gpu_dest_addr, const void* src_buffer, std::size_t size, [[maybe_unused]] VideoCommon::CacheType which, bool unsafe) {
-<<<<<<< HEAD
     // The entry tables are only as long as the address space, so a guest address past it would
     // read outside them.
     if (!IsRangeWithinGPUAddressRange(gpu_dest_addr, size)) [[unlikely]] {
@@ -651,10 +617,8 @@ void MemoryManager::WriteBlockImpl(GPUVAddr gpu_dest_addr, const void* src_buffe
         }
         return;
     }
-=======
     // Give Switch 2 sparse pages the write lands on their memory first (otherwise it is dropped).
     Tegra::Nx2BackSparseWrite(gpu_dest_addr, size, src_buffer);
->>>>>>> eglantine/nx2
     auto just_advance = [&]([[maybe_unused]] std::size_t page_index, [[maybe_unused]] std::size_t offset, std::size_t copy_amount) {
         src_buffer = static_cast<const u8*>(src_buffer) + copy_amount;
     };
@@ -670,12 +634,7 @@ void MemoryManager::WriteBlockImpl(GPUVAddr gpu_dest_addr, const void* src_buffe
         if (!unsafe) {
             rasterizer->InvalidateRegion(dev_addr_base, copy_amount, which);
         }
-<<<<<<< HEAD
-        u8* physical = memory.GetPointer<u8>(dev_addr_base);
-        std::memcpy(physical, src_buffer, copy_amount);
         VideoCommon::GeoHunt::Journal(dev_addr_base, copy_amount);
-=======
->>>>>>> eglantine/nx2
         src_buffer = static_cast<const u8*>(src_buffer) + copy_amount;
     };
     auto mapped_big = [&](std::size_t page_index, std::size_t offset, std::size_t copy_amount) {
