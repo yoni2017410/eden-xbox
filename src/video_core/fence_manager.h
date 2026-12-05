@@ -10,6 +10,7 @@
 #pragma once
 
 #include <algorithm>
+#include <atomic>
 #include <condition_variable>
 #include <cstdlib>
 #include <cstring>
@@ -28,15 +29,10 @@
 #include "video_core/gpu.h"
 #include "video_core/host1x/host1x.h"
 #include "video_core/host1x/syncpoint_manager.h"
-<<<<<<< HEAD
-#include "video_core/rasterizer_download_area.h"
-=======
 #include "video_core/nx2_profile.h"
->>>>>>> eglantine/nx2
+#include "video_core/rasterizer_download_area.h"
 #include "video_core/rasterizer_interface.h"
 #include "video_core/semaphore_order.h"
-
-#include "video_core/frame_trace.h"
 #include "video_core/perf_counters.h"
 
 namespace VideoCommon {
@@ -99,17 +95,69 @@ public:
         uncommitted_operations.emplace_back(std::move(func));
     }
 
-<<<<<<< HEAD
-    void SignalFence(std::function<void()>&& func) {
-        SignalFence(std::move(func), false);
-=======
-    void SignalFence(std::function<void()>&& func, bool force_completion = false) {
+    /// is_syncpoint: the fence releases a syncpoint's host side (early_syncpoints may run it now).
+    void SignalFence(std::function<void()>&& func, bool force_completion = false,
+                     bool is_syncpoint = false) {
         Nx2Profile::Scope profile_scope{Nx2Profile::Zone::Fence};
-        const bool delay_fence = force_completion || (Settings::IsGPUFenceBehaviorDefault() ? Settings::IsGPULevelHigh() : Settings::IsGPUFenceBehaviorBalanced() || Settings::IsGPUFenceBehaviorAccurate());
+        // CPU reads cached as checked before this fence check again: the guest may now read what
+        // the work before it wrote.
+        if (VideoCore::ExactGpuReads()) {
+            VideoCore::AdvanceDownloadAreaEpoch();
+        }
+        // Only Immediate releases fences at once. Default (Jadyx's Safe and Wait) delays them
+        // whatever the GPU accuracy: with Low it used to act as Immediate behind the player's back.
+        bool delay_fence = force_completion || Settings::IsGPUFenceBehaviorDefault() ||
+                           Settings::IsGPUFenceBehaviorBalanced() ||
+                           Settings::IsGPUFenceBehaviorAccurate();
         if constexpr (!can_async_check) {
             TryReleasePendingFences<false>();
         }
-        auto [should_flush, committed_flushes] = CommitCacheFlushes();
+        auto [should_flush, committed_flushes, texture_pending] = CommitCacheFlushes();
+        const bool query_pending = query_cache.HasUncommittedFlushes();
+        // The guest learns from a syncpoint that the work before it is visible: what the GPU wrote
+        // is downloaded and the operations queued with fences have run. When no fence still has
+        // either to do, waiting for the host GPU to run the work shows the guest nothing more.
+        if (!force_completion && delay_fence && is_syncpoint &&
+            Settings::IsGPUFenceBehaviorDefault() &&
+            early_syncpoints.load(std::memory_order_relaxed)) {
+            bool operations_pending;
+            {
+                std::scoped_lock lock{uncommitted_guard};
+                operations_pending = !uncommitted_operations.empty();
+            }
+            using VideoCore::Perf::Counter;
+            const Counter reason =
+                (committed_flushes & BufferFlushes) != 0 ? Counter::SyncpointsAfterBufferDownloads
+                : texture_pending                        ? Counter::SyncpointsAfterTextureDownloads
+                : query_pending                          ? Counter::SyncpointsAfterQueryFlushes
+                : operations_pending                     ? Counter::SyncpointsAfterOperations
+                : guest_visible_fences.load(std::memory_order_acquire) != 0
+                    ? Counter::SyncpointsAfterQueuedFences
+                    : Counter::SyncpointsEarly;
+            delay_fence = reason != Counter::SyncpointsEarly;
+            VideoCore::Perf::Add(reason, 1);
+        }
+        // A counter's result reaches guest memory when the fence releases, so what tells the guest
+        // to read it waits for that under any fence setting.
+        if (query_pending) {
+            delay_fence = true;
+        }
+        // Strict order: while an earlier operation still waits for its fence, this one waits too.
+        // The default (supersede) lets it run and the rasterizer drops the older write instead
+        // (VideoCore::SemaphoreOrder).
+        if (!delay_fence &&
+            VideoCore::SemaphoreOrder::GetMode() == VideoCore::SemaphoreOrder::Mode::Strict) {
+            bool operations_pending;
+            {
+                std::scoped_lock lock{uncommitted_guard};
+                operations_pending = !uncommitted_operations.empty();
+            }
+            if (operations_pending ||
+                queued_operation_fences.load(std::memory_order_acquire) != 0) {
+                delay_fence = true;
+                VideoCore::Perf::Add(VideoCore::Perf::Counter::SemaphoreWritesHeldBack, 1);
+            }
+        }
         if (!delay_fence && committed_flushes == 0 && SkipEmptyFence()) {
             Nx2Profile::Scope skipped_scope{Nx2Profile::Zone::FenceSkipped};
             func();
@@ -117,7 +165,7 @@ public:
             return;
         }
         skipped_fences = 0;
-        should_flush |= force_completion || query_cache.HasUncommittedFlushes();
+        should_flush |= force_completion || query_pending;
         query_cache.CommitAsyncFlushes();
         TFence new_fence = CreateFence(!should_flush);
         if constexpr (can_async_check) {
@@ -127,6 +175,12 @@ public:
             std::scoped_lock lock{uncommitted_guard};
             if (delay_fence) {
                 uncommitted_operations.emplace_back(std::move(func));
+            }
+            if (IsGuestVisible(new_fence, uncommitted_operations)) {
+                guest_visible_fences.fetch_add(1, std::memory_order_relaxed);
+            }
+            if (!uncommitted_operations.empty()) {
+                queued_operation_fences.fetch_add(1, std::memory_order_relaxed);
             }
             pending_operations.emplace_back(std::move(uncommitted_operations));
             uncommitted_operations.clear(); // moved-from: make it empty explicitly
@@ -146,7 +200,6 @@ public:
             cv.notify_all();
         }
         rasterizer.InvalidateGPUCache();
->>>>>>> eglantine/nx2
     }
 
     void SignalSyncPoint(u32 value) {
@@ -159,7 +212,7 @@ public:
         }
         syncpoint_manager.IncrementGuest(value);
         std::function<void()> func([this, value] { syncpoint_manager.IncrementHost(value); });
-        SignalFence(std::move(func), true);
+        SignalFence(std::move(func), false, true);
     }
 
     void WaitPendingFences([[maybe_unused]] bool force) {
@@ -227,89 +280,21 @@ protected:
     TQueryCache& query_cache;
 
 private:
-    void SignalFence(std::function<void()>&& func, bool is_syncpoint) {
-        // CPU reads cached as checked before this fence check again: the guest may now read what
-        // the work before it wrote.
-        if (VideoCore::ExactGpuReads()) {
-            VideoCore::AdvanceDownloadAreaEpoch();
-        }
-        // Only Immediate releases fences at once. Default (Jadyx's Safe and Wait) delays them
-        // whatever the GPU accuracy: with Low it used to act as Immediate behind the player's back.
-        bool delay_fence = Settings::IsGPUFenceBehaviorDefault() || Settings::IsGPUFenceBehaviorBalanced() ||
-                           Settings::IsGPUFenceBehaviorAccurate();
-        const FlushSources flush_sources = PendingFlushSources();
-        const bool should_flush = flush_sources.Any();
-        if constexpr (!can_async_check) {
-            TryReleasePendingFences<false>();
-        }
-        CommitAsyncFlushes();
-        TFence new_fence = CreateFence(!should_flush);
-        if constexpr (can_async_check) {
-            guard.lock();
-        }
-        // The guest learns from a syncpoint that the work before it is visible: what the GPU wrote
-        // is downloaded and the operations queued with fences have run. When no fence still has
-        // either to do, waiting for the host GPU to run the work shows the guest nothing more.
-        if (delay_fence && is_syncpoint && Settings::IsGPUFenceBehaviorDefault() &&
-            early_syncpoints.load(std::memory_order_relaxed)) {
-            using VideoCore::Perf::Counter;
-            const Counter reason =
-                flush_sources.buffer                  ? Counter::SyncpointsAfterBufferDownloads
-                : flush_sources.texture               ? Counter::SyncpointsAfterTextureDownloads
-                : flush_sources.query                 ? Counter::SyncpointsAfterQueryFlushes
-                : !uncommitted_operations.empty()     ? Counter::SyncpointsAfterOperations
-                : guest_visible_fences.load(std::memory_order_acquire) != 0
-                    ? Counter::SyncpointsAfterQueuedFences
-                    : Counter::SyncpointsEarly;
-            delay_fence = reason != Counter::SyncpointsEarly;
-            VideoCore::Perf::Add(reason, 1);
-        }
-        // A counter's result reaches guest memory when the fence releases, so what tells the guest
-        // to read it waits for that under any fence setting.
-        if (flush_sources.query) {
-            delay_fence = true;
-        }
-        // Strict order: while an earlier operation still waits for its fence, this one waits too.
-        // The default (supersede) lets it run and the rasterizer drops the older write instead
-        // (VideoCore::SemaphoreOrder).
-        if (!delay_fence &&
-            VideoCore::SemaphoreOrder::GetMode() == VideoCore::SemaphoreOrder::Mode::Strict &&
-            (!uncommitted_operations.empty() ||
-             queued_operation_fences.load(std::memory_order_acquire) != 0)) {
-            delay_fence = true;
-            VideoCore::Perf::Add(VideoCore::Perf::Counter::SemaphoreWritesHeldBack, 1);
-        }
-        if (delay_fence) {
-            uncommitted_operations.emplace_back(std::move(func));
-        }
-        if (IsGuestVisible(new_fence, uncommitted_operations)) {
-            guest_visible_fences.fetch_add(1, std::memory_order_relaxed);
-        }
-        pending_operations.emplace_back(std::move(uncommitted_operations));
-        if (!pending_operations.back().empty()) {
-            queued_operation_fences.fetch_add(1, std::memory_order_relaxed);
-        }
-        VideoCore::FrameTrace::Mark(VideoCore::FrameTrace::Event::FenceQueued,
-            reinterpret_cast<uintptr_t>(new_fence.get()), pending_operations.back().size());
-        QueueFence(new_fence);
-        if (!delay_fence) {
-            func();
-        }
-        fences.push(std::move(new_fence));
-        if (should_flush) {
-            rasterizer.FlushCommands();
-        }
-        if constexpr (can_async_check) {
-            guard.unlock();
-            cv.notify_all();
-        }
-        rasterizer.InvalidateGPUCache();
+    /// Whether the guest can see what the fence waits for: downloads or operations.
+    template <typename Operations>
+    static bool IsGuestVisible(const TFence& fence, const Operations& operations) {
+        return !fence->IsStubbed() || !operations.empty();
     }
 
-    /// Whether the guest can see what the fence waits for: downloads or operations.
-    static bool IsGuestVisible(const TFence& fence,
-                               const std::deque<std::function<void()>>& operations) {
-        return !fence->IsStubbed() || !operations.empty();
+    /// Updates the queued fence counts for a released fence.
+    template <typename Operations>
+    void NoteReleased(const TFence& fence, const Operations& operations) {
+        if (!operations.empty()) {
+            queued_operation_fences.fetch_sub(1, std::memory_order_release);
+        }
+        if (IsGuestVisible(fence, operations)) {
+            guest_visible_fences.fetch_sub(1, std::memory_order_release);
+        }
     }
 
     template <bool force_wait>
@@ -330,12 +315,7 @@ private:
             for (auto& operation : operations) {
                 operation();
             }
-            if (!operations.empty()) {
-                queued_operation_fences.fetch_sub(1, std::memory_order_release);
-            }
-            if (IsGuestVisible(current_fence, operations)) {
-                guest_visible_fences.fetch_sub(1, std::memory_order_release);
-            }
+            NoteReleased(current_fence, operations);
             {
                 std::unique_lock lock(ring_guard);
                 delayed_destruction_ring.Push(std::move(current_fence));
@@ -381,22 +361,6 @@ private:
                 }
                 take_front();
             }
-<<<<<<< HEAD
-            const u64 trace_fence = reinterpret_cast<uintptr_t>(current_fence.get());
-            VideoCore::FrameTrace::Mark(VideoCore::FrameTrace::Event::FenceDequeued,
-                                       trace_fence, current_fence->IsStubbed());
-            {
-                const VideoCore::FrameTrace::ScopedSpan span{
-                    VideoCore::FrameTrace::Event::FenceWaitLong, trace_fence};
-                if (!current_fence->IsStubbed()) {
-                    WaitFence(current_fence);
-                }
-            }
-            {
-                const VideoCore::FrameTrace::ScopedSpan span{
-                    VideoCore::FrameTrace::Event::FenceFlushLong, trace_fence};
-                PopAsyncFlushes(trace_fence);
-=======
             if (!batch.front().fence->IsStubbed()) {
                 WaitFence(batch.front().fence);
             }
@@ -437,24 +401,8 @@ private:
                 for (auto& operation : released.operations) {
                     operation();
                 }
->>>>>>> eglantine/nx2
+                NoteReleased(released.fence, released.operations);
             }
-            VideoCore::FrameTrace::Mark(VideoCore::FrameTrace::Event::FenceCallbacksBegin,
-                                       trace_fence, current_operations.size());
-            {
-                const VideoCore::FrameTrace::ScopedSpan span{
-                    VideoCore::FrameTrace::Event::FenceCallbacksLong, trace_fence};
-                for (auto& operation : current_operations) {
-                    operation();
-                }
-            }
-            if (!current_operations.empty()) {
-                queued_operation_fences.fetch_sub(1, std::memory_order_release);
-            }
-            if (IsGuestVisible(current_fence, current_operations)) {
-                guest_visible_fences.fetch_sub(1, std::memory_order_release);
-            }
-            VideoCore::FrameTrace::Mark(VideoCore::FrameTrace::Event::FenceDone, trace_fence);
             {
                 std::unique_lock lock(ring_guard);
                 for (Released& released : batch) {
@@ -471,41 +419,6 @@ private:
                query_cache.ShouldWaitAsyncFlushes();
     }
 
-<<<<<<< HEAD
-    /// The caches with downloads not committed to a fence yet.
-    struct FlushSources {
-        bool texture;
-        bool buffer;
-        bool query;
-
-        bool Any() const {
-            return texture || buffer || query;
-        }
-    };
-
-    FlushSources PendingFlushSources() const {
-        std::scoped_lock lock{buffer_cache.mutex, texture_cache.mutex};
-        return {texture_cache.HasUncommittedFlushes(), buffer_cache.HasUncommittedFlushes(),
-                query_cache.HasUncommittedFlushes()};
-    }
-
-    void PopAsyncFlushes(u64 trace_fence = 0) {
-        {
-            VideoCore::FrameTrace::ScopedSpan lock_span{
-                VideoCore::FrameTrace::Event::FenceFlushLockLong, trace_fence, trace_fence != 0};
-            std::scoped_lock lock{buffer_cache.mutex, texture_cache.mutex};
-            lock_span.Finish();
-            {
-                const VideoCore::FrameTrace::ScopedSpan span{
-                    VideoCore::FrameTrace::Event::FenceTextureFlushLong, trace_fence, trace_fence != 0};
-                texture_cache.PopAsyncFlushes();
-            }
-            {
-                const VideoCore::FrameTrace::ScopedSpan span{
-                    VideoCore::FrameTrace::Event::FenceBufferFlushLong, trace_fence, trace_fence != 0};
-                buffer_cache.PopAsyncFlushes();
-            }
-=======
     static constexpr u8 TextureFlushes = 1;
     static constexpr u8 BufferFlushes = 2;
 
@@ -518,16 +431,14 @@ private:
         if (committed & BufferFlushes) {
             std::scoped_lock lock{buffer_cache.mutex};
             buffer_cache.PopAsyncFlushes();
->>>>>>> eglantine/nx2
         }
-        const VideoCore::FrameTrace::ScopedSpan span{
-            VideoCore::FrameTrace::Event::FenceQueryFlushLong, trace_fence, trace_fence != 0};
         query_cache.PopAsyncFlushes();
     }
 
     struct CacheFlushes {
         bool should_flush;  ///< Downloads to wait for: the fence must reach the host GPU
         u8 committed;       ///< TextureFlushes, BufferFlushes: the caches that committed downloads
+        bool texture;       ///< The texture cache had downloads not committed to a fence yet
     };
 
     /// Commits the texture and buffer caches' downloads for a new fence (the query cache's are
@@ -541,6 +452,7 @@ private:
         {
             std::scoped_lock lock{texture_cache.mutex};
             flushes.should_flush = texture_cache.HasUncommittedFlushes();
+            flushes.texture = flushes.should_flush;
             if (texture_cache.HasAsyncFlushWork()) {
                 texture_cache.CommitAsyncFlushes();
                 flushes.committed |= TextureFlushes;
@@ -581,14 +493,6 @@ private:
     }
 
     std::queue<TFence> fences;
-<<<<<<< HEAD
-    std::deque<std::function<void()>> uncommitted_operations;
-    std::deque<std::deque<std::function<void()>>> pending_operations;
-    /// Queued fences with downloads or operations the guest sees, not released yet.
-    std::atomic<size_t> guest_visible_fences{};
-    /// Queued fences with operations that have not run yet.
-    std::atomic<size_t> queued_operation_fences{};
-=======
     // LOCAL TEST (Zelda): vectors, not deques. MSVC's deque of std::function holds one element per
     // block, so every queued operation (one per query report, ~1000 objects a frame in Ocarina's
     // Kokiri Forest) allocated a block.
@@ -597,7 +501,10 @@ private:
     std::deque<OperationList> pending_operations;
     std::deque<u8> pending_flushes; ///< Per fence: the caches that committed downloads
     u32 skipped_fences{}; ///< Empty fences skipped since the last one made (GPU thread only)
->>>>>>> eglantine/nx2
+    /// Queued fences with downloads or operations the guest sees, not released yet.
+    std::atomic<size_t> guest_visible_fences{};
+    /// Queued fences with operations that have not run yet.
+    std::atomic<size_t> queued_operation_fences{};
 
     std::mutex guard;
     std::mutex ring_guard;

@@ -1534,7 +1534,9 @@ void RasterizerD3D12::ModifyGPUMemory(size_t as_id, GPUVAddr address, u64 size) 
     std::scoped_lock lock{texture_cache.mutex};
     texture_cache.UnmapGPUMemory(as_id, address, size);
 }
-void RasterizerD3D12::SignalFence(std::function<void()>&& f) { fence_manager.SignalFence(std::move(f)); }
+void RasterizerD3D12::SignalFence(std::function<void()>&& f, bool force_completion) {
+    fence_manager.SignalFence(std::move(f), force_completion);
+}
 void RasterizerD3D12::SyncOperation(std::function<void()>&& f) { fence_manager.SyncOperation(std::move(f)); }
 void RasterizerD3D12::SignalSyncPoint(u32 value) { fence_manager.SignalSyncPoint(value); }
 void RasterizerD3D12::SignalReference() { fence_manager.SignalOrdering(); }

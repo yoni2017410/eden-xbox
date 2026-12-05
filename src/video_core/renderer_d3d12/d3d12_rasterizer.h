@@ -103,7 +103,7 @@ public:
     void InvalidateGPUCache() override;
     void UnmapMemory(DAddr, u64) override;
     void ModifyGPUMemory(size_t, GPUVAddr, u64) override;
-    void SignalFence(std::function<void()>&&) override;
+    void SignalFence(std::function<void()>&& func, bool force_completion = false) override;
     void SyncOperation(std::function<void()>&&) override;
     void SignalSyncPoint(u32) override;
     void SignalReference() override;

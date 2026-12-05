@@ -7,10 +7,8 @@
 // SPDX-FileCopyrightText: Copyright 2019 yuzu Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
-<<<<<<< HEAD
-#include "common/permafrost.h"
-=======
 #include <algorithm>
+#include <atomic>
 #include <array>
 #include <bit>
 #include <chrono>
@@ -19,8 +17,8 @@
 #include <immintrin.h>
 #endif
 
->>>>>>> eglantine/nx2
 #include "common/assert.h"
+#include "common/permafrost.h"
 #include "common/logging.h"
 #include "common/scope_exit.h"
 #include "common/settings.h"
@@ -29,7 +27,6 @@
 #include "core/frontend/graphics_context.h"
 #include "video_core/control/scheduler.h"
 #include "video_core/dma_pusher.h"
-#include "video_core/frame_trace.h"
 #include "video_core/gpu.h"
 #include "video_core/gpu_thread.h"
 #include "video_core/gpu_split.h"
@@ -40,36 +37,10 @@
 #include "video_core/nx2_perf.h"
 #include "video_core/nx2_profile.h"
 #include "video_core/host1x/host1x.h"
-#include "video_core/perf_counters.h"
 #include "video_core/renderer_base.h"
 
 namespace VideoCommon::GPUThread {
-namespace {
-std::atomic<ExceptionObserver> exception_observer{};
-std::atomic_bool exception_reported{};
-}
 
-<<<<<<< HEAD
-void SetExceptionObserver(ExceptionObserver observer) {
-    exception_reported.store(false, std::memory_order_release);
-    exception_observer.store(observer, std::memory_order_release);
-}
-
-bool HasExceptionReported() {
-    return exception_reported.load(std::memory_order_acquire);
-}
-
-bool ReportException(const char* message) {
-    if (const auto observer = exception_observer.load(std::memory_order_acquire)) {
-        exception_reported.store(true, std::memory_order_release);
-        observer(message);
-        return true;
-    }
-    return false;
-}
-
-ThreadManager::ThreadManager(Core::System& system_) : system{system_} {}
-=======
 namespace {
 
 /// Switch 2: start a command list no sooner than Nx2GpuLatency::Latency() after the game
@@ -195,56 +166,54 @@ void PendingWakeSleep(PendingWakeStats& stats, u64 push_seen, u64 latch_seen) {
     }
 }
 
+std::atomic<ExceptionObserver> exception_observer{};
+std::atomic_bool exception_reported{};
+
 } // Anonymous namespace
+
+void SetExceptionObserver(ExceptionObserver observer) {
+    exception_reported.store(false, std::memory_order_release);
+    exception_observer.store(observer, std::memory_order_release);
+}
+
+bool HasExceptionReported() {
+    return exception_reported.load(std::memory_order_acquire);
+}
+
+bool ReportException(const char* message) {
+    if (const auto observer = exception_observer.load(std::memory_order_acquire)) {
+        exception_reported.store(true, std::memory_order_release);
+        observer(message);
+        return true;
+    }
+    return false;
+}
 
 ThreadManager::ThreadManager(Core::System& system_)
     : system{system_}
 {}
->>>>>>> eglantine/nx2
 
 ThreadManager::~ThreadManager() = default;
 
-void ThreadManager::StartThread(VideoCore::RendererBase& renderer,
-                                Core::Frontend::GraphicsContext& context,
-                                Tegra::Control::Scheduler& scheduler) {
+void ThreadManager::StartThread(VideoCore::RendererBase& renderer, Core::Frontend::GraphicsContext& context, Tegra::Control::Scheduler& scheduler) {
     rasterizer = renderer.ReadRasterizer();
     thread = std::jthread([&](std::stop_token stop_token) {
         Common::SetCurrentThreadName("GPU");
-<<<<<<< HEAD
         const Common::Permafrost::ScopedMemoryThread memory_thread;
-=======
         VideoCommon::GpuSplit::MarkGpuThread();
->>>>>>> eglantine/nx2
         Common::SetCurrentThreadPriority(Common::ThreadPriority::Critical);
         Common::SetCurrentThreadToPerformanceCores();
         system.RegisterHostThread();
 
         auto current_context = context.Acquire();
         CommandDataContainer next;
-<<<<<<< HEAD
-        bool failed = false;
-        while (!stop_token.stop_requested()) {
-            {
-                // Time with nothing to do: the guest CPU has not produced the next work yet.
-                const auto idle_start = std::chrono::steady_clock::now();
-                VideoCore::Perf::ScopedTimer idle{VideoCore::Perf::Counter::GpuThreadIdleUs};
-                if (!state.queue.PopWait(next, stop_token)) {
-                    break;
-                }
-                if (VideoCore::FrameTrace::Active()) {
-                    const u64 idle_us = VideoCore::Perf::ElapsedUs(idle_start);
-                    if (idle_us >= 200) {
-                        VideoCore::FrameTrace::Mark(VideoCore::FrameTrace::Event::GpuIdleEnd,
-                                                    idle_us);
-                    }
-                }
-=======
         // When a pending channel last moved or a command arrived (see the polling below).
         auto last_progress = std::chrono::steady_clock::now();
         namespace Profile = VideoCommon::Nx2Profile;
         auto& split = VideoCommon::GpuSplit::Get();
         const bool pending_wake = Tegra::Nx2PendingWake::On();
         PendingWakeStats pending_wake_stats;
+        bool failed = false;
         while (!stop_token.stop_requested()) {
             Profile::Report();
             split.MaybeStart(system);
@@ -303,55 +272,10 @@ void ThreadManager::StartThread(VideoCore::RendererBase& renderer,
             } else {
                 Profile::Scope scope{Profile::Zone::Idle};
                 state.queue.PopWait(next, stop_token);
->>>>>>> eglantine/nx2
             }
             if (stop_token.stop_requested()) {
                 break;
             }
-<<<<<<< HEAD
-            try {
-                // Continue servicing host sync requests so shutdown can wait for idle. Guest GPU
-                // commands after an exception cannot safely continue a partially executed batch.
-                if (failed && !std::holds_alternative<GPUTickCommand>(next.data)) {
-                    // Discard until the frontend pauses and shuts down the guest.
-                } else if (auto* submit_list = std::get_if<SubmitListCommand>(&next.data)) {
-                    VideoCore::Perf::ScopedNsTimer timer{VideoCore::Perf::Counter::SubmitListNs};
-                    VideoCore::Perf::AddDetailed(VideoCore::Perf::Counter::SubmitLists, 1);
-                    scheduler.Push(system.GPU(), submit_list->channel,
-                                   std::move(submit_list->entries));
-                } else if (std::holds_alternative<GPUTickCommand>(next.data)) {
-                    VideoCore::Perf::ScopedNsTimer timer{VideoCore::Perf::Counter::GpuTickNs};
-                    VideoCore::Perf::AddDetailed(VideoCore::Perf::Counter::GpuTicks, 1);
-                    system.GPU().TickWork();
-                } else if (const auto* flush = std::get_if<FlushRegionCommand>(&next.data)) {
-                    VideoCore::Perf::ScopedTimer timer{VideoCore::Perf::Counter::GpuThreadFlushUs,
-                                                       VideoCore::Perf::Counter::GpuThreadFlushes};
-                    renderer.ReadRasterizer()->FlushRegion(flush->addr, flush->size);
-                } else if (const auto* invalidate =
-                               std::get_if<InvalidateRegionCommand>(&next.data)) {
-                    VideoCore::Perf::ScopedNsTimer timer{
-                        VideoCore::Perf::Counter::CacheInvalidationNs};
-                    VideoCore::Perf::AddDetailed(VideoCore::Perf::Counter::CacheInvalidations, 1);
-                    renderer.ReadRasterizer()->OnCacheInvalidation(invalidate->addr,
-                                                                   invalidate->size);
-                } else {
-                    ASSERT(false);
-                }
-            } catch (const std::exception& error) {
-                if (!ReportException(error.what()))
-                    throw;
-                failed = true;
-                LOG_ERROR(Render, "GPU command failed; requesting controlled shutdown: {}",
-                          error.what());
-            }
-            state.signaled_fence.store(next.fence);
-            if (next.block) {
-                // We have to lock the write_lock to ensure that the condition_variable wait not get
-                // a race between the check and the lock itself.
-                std::scoped_lock lk{state.write_lock};
-                state.cv.notify_all();
-            }
-=======
             if (!std::holds_alternative<GPUTickCommand>(next.data)) {
                 last_progress = std::chrono::steady_clock::now();
             }
@@ -415,30 +339,46 @@ void ThreadManager::StartThread(VideoCore::RendererBase& renderer,
                 split.Publish();
                 continue;
             }
-            if (auto* submit_list = std::get_if<SubmitListCommand>(&next.data)) {
-                Profile::Scope scope{Profile::Zone::Push};
-                VideoCommon::Nx2Hazard::SetListEpoch(submit_list->epoch);
-                const u64 timeline_seq = submit_list->timeline_seq;
-                scheduler.Push(system.GPU(), submit_list->channel, std::move(submit_list->entries));
-                VideoCommon::Nx2Timeline::OnFront(timeline_seq);
-                VideoCommon::Nx2Timeline::OnBack(timeline_seq);
-            } else if (std::holds_alternative<GPUTickCommand>(next.data)) {
-                Profile::Scope scope{Profile::Zone::Tick};
-                system.GPU().TickWork();
-            } else if (auto* run = std::get_if<RunCommand>(&next.data)) {
-                Profile::Scope scope{Profile::Zone::Run};
-                run->func();
-            } else if (const auto* flush = std::get_if<FlushRegionCommand>(&next.data)) {
-                Profile::Scope scope{Profile::Zone::FlushInvalidate};
-                renderer.ReadRasterizer()->FlushRegion(flush->addr, flush->size);
-            } else if (const auto* invalidate = std::get_if<InvalidateRegionCommand>(&next.data)) {
-                Profile::Scope scope{Profile::Zone::FlushInvalidate};
-                renderer.ReadRasterizer()->OnCacheInvalidation(invalidate->addr, invalidate->size);
-            } else {
-                ASSERT(false);
+            try {
+                // Continue servicing host sync requests so shutdown can wait for idle. Guest GPU
+                // commands after an exception cannot safely continue a partially executed batch.
+                if (failed && !std::holds_alternative<GPUTickCommand>(next.data) &&
+                    !std::holds_alternative<RunCommand>(next.data)) {
+                    // Discard until the frontend pauses and shuts down the guest.
+                } else if (auto* submit_list = std::get_if<SubmitListCommand>(&next.data)) {
+                    Profile::Scope scope{Profile::Zone::Push};
+                    VideoCommon::Nx2Hazard::SetListEpoch(submit_list->epoch);
+                    const u64 timeline_seq = submit_list->timeline_seq;
+                    scheduler.Push(system.GPU(), submit_list->channel,
+                                   std::move(submit_list->entries));
+                    VideoCommon::Nx2Timeline::OnFront(timeline_seq);
+                    VideoCommon::Nx2Timeline::OnBack(timeline_seq);
+                } else if (std::holds_alternative<GPUTickCommand>(next.data)) {
+                    Profile::Scope scope{Profile::Zone::Tick};
+                    system.GPU().TickWork();
+                } else if (auto* run = std::get_if<RunCommand>(&next.data)) {
+                    Profile::Scope scope{Profile::Zone::Run};
+                    run->func();
+                } else if (const auto* flush = std::get_if<FlushRegionCommand>(&next.data)) {
+                    Profile::Scope scope{Profile::Zone::FlushInvalidate};
+                    renderer.ReadRasterizer()->FlushRegion(flush->addr, flush->size);
+                } else if (const auto* invalidate =
+                               std::get_if<InvalidateRegionCommand>(&next.data)) {
+                    Profile::Scope scope{Profile::Zone::FlushInvalidate};
+                    renderer.ReadRasterizer()->OnCacheInvalidation(invalidate->addr,
+                                                                   invalidate->size);
+                } else {
+                    ASSERT(false);
+                }
+            } catch (const std::exception& error) {
+                if (!ReportException(error.what())) {
+                    throw;
+                }
+                failed = true;
+                LOG_ERROR(Render, "GPU command failed; requesting controlled shutdown: {}",
+                          error.what());
             }
             SignalCommand(state, next.fence, next.block);
->>>>>>> eglantine/nx2
         }
     });
 }
