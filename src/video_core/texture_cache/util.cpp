@@ -14,12 +14,9 @@
 
 #include <algorithm>
 #include <array>
-<<<<<<< HEAD
 #include <atomic>
 #include <mutex>
-=======
 #include <cstring>
->>>>>>> eglantine/nx2
 #include <numeric>
 #include <optional>
 #include <span>
@@ -608,15 +605,12 @@ void SwizzleBlockLinearImage(Tegra::MemoryManager& gpu_memory, GPUVAddr gpu_addr
                 dst(gpu_memory, gpu_addr + guest_offset, subresource_size, &tmp_buffer);
 
             SwizzleTexture(dst, src, bytes_per_block, num_tiles.width, num_tiles.height,
-<<<<<<< HEAD
-                           num_tiles.depth, block.height, block.depth);
+                           num_tiles.depth, block.height, block.depth, 1,
+                           gpu_memory.UsesNativeTiling());
             if (FullCapture::Active()) FullCapture::Data("guest_image_write_payload", fmt::format(
                 "{{\"gpu_address\":{},\"layout\":\"block\",\"mip\":{},\"layer\":{},\"format\":{}}}",
                 gpu_addr + guest_offset, level, layer, static_cast<u32>(info.format)),
                 {dst.data(), dst.size()});
-=======
-                           num_tiles.depth, block.height, block.depth, 1, gpu_memory.UsesNativeTiling());
->>>>>>> eglantine/nx2
         }
 
         host_offset += host_bytes_per_layer;
@@ -653,7 +647,6 @@ u32 CalculateUnswizzledSizeBytes(const ImageInfo& info) noexcept {
     return NumBlocksPerLayer(info, tile_size) * info.resources.layers * BytesPerBlock(info.format);
 }
 
-<<<<<<< HEAD
 u32 CalculateHostUnswizzledSizeBytes(const ImageInfo& info, const HostRowLayout& host) noexcept {
     if (info.type == ImageType::Buffer || (host.row_alignment <= 1 && host.level_alignment <= 1)) {
         return CalculateUnswizzledSizeBytes(info);
@@ -817,7 +810,7 @@ void SetOpaqueAstcToBc1(bool enabled) noexcept {
 
 bool WantsOpaqueAstcScan(const ImageInfo& info) noexcept {
     return IsPixelFormatASTC(info.format) && opaque_astc_to_bc1.load(std::memory_order_relaxed) &&
-           Settings::values.astc_recompression.GetValue() == Settings::AstcRecompression::Bc3;
+           Settings::GetAstcRecompression() == Settings::AstcRecompression::Bc3;
 }
 
 void DetectOpaqueAstc(ImageInfo& info, std::span<const u8> guest_blocks) noexcept {
@@ -845,15 +838,15 @@ Settings::AstcRecompression AstcRecompressionFor(const ImageInfo& info) noexcept
             return Settings::AstcRecompression::Uncompressed;
         }
     }
-    const Settings::AstcRecompression recompression = Settings::values.astc_recompression.GetValue();
+    const Settings::AstcRecompression recompression = Settings::GetAstcRecompression();
     if (recompression == Settings::AstcRecompression::Bc3 && info.astc_opaque) {
         return Settings::AstcRecompression::Bc1;
     }
     return recompression;
-=======
+}
+
 bool AstcDataLooksOpaque(std::span<const u8> data) noexcept {
     return Tegra::Texture::ASTC::IsOpaque(data);
->>>>>>> eglantine/nx2
 }
 
 u32 CalculateConvertedSizeBytes(const ImageInfo& info) noexcept {
@@ -861,7 +854,6 @@ u32 CalculateConvertedSizeBytes(const ImageInfo& info) noexcept {
         return info.size.width * BytesPerBlock(info.format);
     }
     static constexpr Extent2D TILE_SIZE{1, 1};
-<<<<<<< HEAD
     const Settings::AstcRecompression recompression = AstcRecompressionFor(info);
     if (IsPixelFormatASTC(info.format) &&
         recompression != Settings::AstcRecompression::Uncompressed) {
@@ -869,15 +861,6 @@ u32 CalculateConvertedSizeBytes(const ImageInfo& info) noexcept {
         const bool half = recompression == Settings::AstcRecompression::Bc1 ||
                           AstcAlphaMaskFor(info) != AstcMask::None;
         const u32 bpp_div = half ? 2 : 1;
-=======
-    if (IsPixelFormatASTC(info.format) &&
-        Settings::GetAstcRecompression() != Settings::AstcRecompression::Uncompressed) {
-        const u32 bpp_div =
-            Settings::GetAstcRecompression() == Settings::AstcRecompression::Bc1 ||
-                    info.astc_opaque
-                ? 2
-                : 1;
->>>>>>> eglantine/nx2
         // NumBlocksPerLayer doesn't account for this correctly, so we have to do it manually.
         u32 output_size = 0;
         for (s32 i = 0; i < info.resources.levels; i++) {
@@ -1200,12 +1183,9 @@ boost::container::small_vector<BufferImageCopy, 16> UnswizzleImage(Tegra::Memory
             const std::span<u8> dst = output.subspan(host_offset);
             const std::span<const u8> src = input.subspan(guest_offset + guest_layer_offset);
             UnswizzleTexture(dst, src, 1U << bpp_log2, num_tiles.width, num_tiles.height,
-<<<<<<< HEAD
                              num_tiles.depth, block.height, block.depth, stride_alignment,
+                             gpu_memory.UsesNativeTiling(),
                              host_pitch != row_bytes ? host_pitch : 0);
-=======
-                             num_tiles.depth, block.height, block.depth, stride_alignment, gpu_memory.UsesNativeTiling());
->>>>>>> eglantine/nx2
             guest_layer_offset += layer_stride;
             host_offset += host_bytes_per_layer;
         }
@@ -1215,7 +1195,6 @@ boost::container::small_vector<BufferImageCopy, 16> UnswizzleImage(Tegra::Memory
 }
 
 namespace {
-<<<<<<< HEAD
 /// Texels with no host layout, to RGBA8 (A5B5G5R1, high bits first) or RG8 (G4R4).
 void WidenPackedTexels(std::span<const u8> input, std::span<u8> output, u32 texels,
                        PixelFormat format) {
@@ -1234,9 +1213,7 @@ void WidenPackedTexels(std::span<const u8> input, std::span<u8> output, u32 texe
         output[i * 4 + 3] = expand5(texel >> 11);
     }
 }
-} // Anonymous namespace
 
-=======
 // A 2D mip in block-linear order. A column is one GOB wide and 2^block_height GOBs tall.
 struct BlockLinearLevel {
     u32 offset;         ///< Into the image
@@ -1606,7 +1583,7 @@ void ExecuteUnswizzlePlan(Tegra::MemoryManager& gpu_memory, const UnswizzlePlan&
 
 void ConvertedLayout(const ImageInfo& info, std::span<BufferImageCopy> copies) {
     // Same offsets and sizes as ConvertImage below.
-    const auto recompression = Settings::GetAstcRecompression();
+    const auto recompression = AstcRecompressionFor(info);
     const bool astc = IsPixelFormatASTC(info.format);
     u64 output_offset = 0;
     for (BufferImageCopy& copy : copies) {
@@ -1618,7 +1595,10 @@ void ConvertedLayout(const ImageInfo& info, std::span<BufferImageCopy> copies) {
                    BytesPerBlock(PixelFormat::A8B8G8R8_UNORM);
         } else if (astc) {
             const u64 bpp_div =
-                recompression == Settings::AstcRecompression::Bc1 || info.astc_opaque ? 2 : 1;
+                recompression == Settings::AstcRecompression::Bc1 ||
+                        AstcAlphaMaskFor(info) != AstcMask::None
+                    ? 2
+                    : 1;
             size = u64{Common::AlignUp(copy.image_extent.width, 4U)} *
                    Common::AlignUp(copy.image_extent.height, 4U) * layers / bpp_div;
         } else {
@@ -1633,7 +1613,6 @@ void ConvertedLayout(const ImageInfo& info, std::span<BufferImageCopy> copies) {
     }
 }
 
->>>>>>> eglantine/nx2
 void ConvertImage(std::span<const u8> input, const ImageInfo& info, std::span<u8> output,
                   std::span<BufferImageCopy> copies) {
     u32 output_offset = 0;
@@ -1652,11 +1631,7 @@ void ConvertImage(std::span<const u8> input, const ImageInfo& info, std::span<u8
         const auto input_offset = input.subspan(copy.buffer_offset);
         copy.buffer_offset = output_offset;
 
-<<<<<<< HEAD
         const auto recompression_setting = AstcRecompressionFor(info);
-=======
-        const auto recompression_setting = Settings::GetAstcRecompression();
->>>>>>> eglantine/nx2
         const bool astc = IsPixelFormatASTC(info.format);
 
         if (astc && recompression_setting == Settings::AstcRecompression::Uncompressed) {
@@ -1671,7 +1646,6 @@ void ConvertImage(std::span<const u8> input, const ImageInfo& info, std::span<u8
         } else if (astc) {
             // BC1 and BC4 use 0.5 bytes per texel
             // BC3 uses 1 byte per texel
-<<<<<<< HEAD
             const bool mask = AstcAlphaMaskFor(info) != AstcMask::None;
             const auto compress = mask ? Tegra::Texture::BCN::CompressBC4Alpha
                                   : recompression_setting == Settings::AstcRecompression::Bc1
@@ -1679,13 +1653,6 @@ void ConvertImage(std::span<const u8> input, const ImageInfo& info, std::span<u8
                                       : Tegra::Texture::BCN::CompressBC3;
             const auto bpp_div =
                 mask || recompression_setting == Settings::AstcRecompression::Bc1 ? 2 : 1;
-=======
-            const bool bc1 =
-                recompression_setting == Settings::AstcRecompression::Bc1 || info.astc_opaque;
-            const auto compress =
-                bc1 ? Tegra::Texture::BCN::CompressBC1 : Tegra::Texture::BCN::CompressBC3;
-            const auto bpp_div = bc1 ? 2 : 1;
->>>>>>> eglantine/nx2
 
             const u32 plane_dim = copy.image_extent.width * copy.image_extent.height;
             const u32 level_size = plane_dim * copy.image_extent.depth *
