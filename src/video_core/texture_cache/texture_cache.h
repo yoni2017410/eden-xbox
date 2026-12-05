@@ -231,7 +231,7 @@ void TextureCache<P>::RunGarbageCollector() {
                                         image.unswizzled_size_bytes, image.gpu_addr);
             VideoCore::FrameTrace::Mark(VideoCore::FrameTrace::Event::TextureGcImageFormat,
                                         static_cast<u64>(image.info.format), image.gpu_addr);
-            const auto copies = FixSmallVectorADL(FullDownloadCopies(image.info));
+            const auto copies = FullDownloadCopies(image.info);
             if constexpr (requires(typename P::AsyncBuffer& map) {
                 runtime.PrepareGcDownload(image, copies, map);
                 runtime.CompleteGcDownload(image);
@@ -947,7 +947,7 @@ void TextureCache<P>::DownloadMemory(DAddr cpu_addr, size_t size, bool modified_
             auto map = runtime.DownloadStagingBuffer(largest);
             for (const ImageId image_id : images) {
                 Image& image = slot_images[image_id];
-                const auto copies = FixSmallVectorADL(FullDownloadCopies(image.info));
+                const auto copies = FullDownloadCopies(image.info);
                 image.DownloadMemory(map, copies);
                 runtime.Finish();
                 const VideoCommon::GeoHunt::WriterScope geo_writer{VideoCommon::GeoHunt::Writer::TextureDownload};
@@ -1006,7 +1006,7 @@ void TextureCache<P>::ValidateCheckpointMemory(
         if (buffer_overlap && buffer_overlap(image->cpu_addr, image->guest_size_bytes)) {
             throw std::runtime_error("Pulse: authoritative texture overlaps a cached buffer");
         }
-        const auto copies = FixSmallVectorADL(FullDownloadCopies(image->info));
+        const auto copies = FullDownloadCopies(image->info);
         if (!runtime.CanCheckpointImage(*image, copies)) {
             throw std::runtime_error("Pulse: texture exceeds bounded readback support");
         }
@@ -1034,7 +1034,7 @@ void TextureCache<P>::DownloadCheckpointMemory() requires HAS_CHECKPOINT_READBAC
     Common::ScratchBuffer<u8> scratch;
     for (const auto id : dirty) {
         auto& image = slot_images[id];
-        const auto copies = FixSmallVectorADL(FullDownloadCopies(image.info));
+        const auto copies = FullDownloadCopies(image.info);
         const auto bytes = runtime.ReadCheckpointImage(image, copies);
         const VideoCommon::GeoHunt::WriterScope geo_writer{VideoCommon::GeoHunt::Writer::TextureCheckpoint};
         SwizzleImage(CheckpointMemoryForImage(image), image.gpu_addr, image.info, copies, bytes,
@@ -1428,7 +1428,7 @@ void TextureCache<P>::PopAsyncFlushes() {
                 continue;
             }
             const ImageBase& image = slot_images[download_info.object_id];
-            const auto copies = FixSmallVectorADL(FullDownloadCopies(image.info));
+            const auto copies = FullDownloadCopies(image.info);
             const VideoCommon::GeoHunt::WriterScope geo_writer{VideoCommon::GeoHunt::Writer::TextureDownload};
             SwizzleImage(*gpu_memory, image.gpu_addr, image.info, copies, download_span, swizzle_data_buffer);
             download_map.offset += image.unswizzled_size_bytes;
@@ -1651,7 +1651,7 @@ void TextureCache<P>::UploadImageContents(Image& image, StagingBuffer& staging) 
         const auto uploads = FullUploadSwizzles(image.info);
         VideoCore::FrameTrace::ScopedSpan trace_backend{
             VideoCore::FrameTrace::Event::TextureUploadBackend, gpu_addr};
-        runtime.AccelerateImageUpload(image, staging, FixSmallVectorADL(uploads), 0, 0);
+        runtime.AccelerateImageUpload(image, staging, uploads, 0, 0);
         timer.Lap(VideoCore::Perf::Counter::TextureCacheBackendUploadNs);
         return;
     }
@@ -1666,7 +1666,7 @@ void TextureCache<P>::UploadImageContents(Image& image, StagingBuffer& staging) 
         VideoCore::FrameTrace::ScopedSpan trace_unswizzle{
             VideoCore::FrameTrace::Event::TextureUploadUnswizzle, gpu_addr};
         unswizzle_data_buffer.resize_destructive(image.unswizzled_size_bytes);
-        auto copies = FixSmallVectorADL(UnswizzleImage(*gpu_memory, gpu_addr, image.info, swizzle_data, unswizzle_data_buffer));
+        auto copies = UnswizzleImage(*gpu_memory, gpu_addr, image.info, swizzle_data, unswizzle_data_buffer);
         trace_unswizzle.Finish();
         if constexpr (requires { image.PreserveGuestBlocks(unswizzle_data_buffer, copies); }) {
             image.PreserveGuestBlocks(unswizzle_data_buffer, copies);
@@ -1691,7 +1691,7 @@ void TextureCache<P>::UploadImageContents(Image& image, StagingBuffer& staging) 
         if constexpr (requires { runtime.UploadRowLayout(); }) {
             host_layout = runtime.UploadRowLayout();
         }
-        const auto copies = FixSmallVectorADL(UnswizzleImage(*gpu_memory, gpu_addr, image.info, swizzle_data, mapped_span, host_layout));
+        const auto copies = UnswizzleImage(*gpu_memory, gpu_addr, image.info, swizzle_data, mapped_span, host_layout);
         trace_unswizzle.Finish();
         timer.Lap(VideoCore::Perf::Counter::TextureCacheUnswizzleNs);
         const VideoCore::FrameTrace::ScopedSpan trace_backend{
