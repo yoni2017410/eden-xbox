@@ -40,23 +40,17 @@
 #include "video_core/engines/maxwell_dma.h"
 #include "video_core/gpu.h"
 #include "video_core/gpu_thread.h"
-<<<<<<< HEAD
+#include "video_core/gpu_timestamp.h"
 #include "video_core/gpu_written_pages.h"
 #include "video_core/host1x/host1x.h"
 #include "video_core/host1x/syncpoint_manager.h"
 #include "video_core/memory_manager.h"
 #include "video_core/frame_pipeline.h"
 #include "video_core/frame_trace.h"
-#include "video_core/perf_counters.h"
-#include "video_core/readback_trace.h"
-=======
-#include "video_core/gpu_timestamp.h"
-#include "video_core/host1x/host1x.h"
-#include "video_core/host1x/syncpoint_manager.h"
-#include "video_core/memory_manager.h"
 #include "video_core/nx2.h"
 #include "video_core/nx2_perf.h"
->>>>>>> eglantine/nx2
+#include "video_core/perf_counters.h"
+#include "video_core/readback_trace.h"
 #include "video_core/renderer_base.h"
 #include "video_core/shader_notify.h"
 
@@ -200,11 +194,8 @@ struct GPU::Impl {
             return CurrentSyncRequestFence();
         const u64 fence = last_sync_fence.load(std::memory_order_relaxed) + 1;
         sync_requests.emplace_back(std::forward<Func>(action));
-<<<<<<< HEAD
         last_sync_fence.store(fence, std::memory_order_release);
-=======
         has_sync_requests.store(true, std::memory_order_release);
->>>>>>> eglantine/nx2
         return fence;
     }
 
@@ -247,17 +238,9 @@ struct GPU::Impl {
 
     /// Tick pending requests within the GPU.
     void TickWork() {
-<<<<<<< HEAD
         // Called after every draw: with no request since the last one, skip the lock.
         if (last_sync_fence.load(std::memory_order_acquire) ==
             current_sync_fence.load(std::memory_order_relaxed)) {
-=======
-        // Nx2Perf draw_preamble: the flag is set under the mutex with every enqueue and cleared
-        // under it only once the list is empty, so an empty list skips the mutex.
-        static const bool fast_check =
-            VideoCommon::Nx2Perf::On(VideoCommon::Nx2Perf::Opt::DrawPreamble);
-        if (fast_check && !has_sync_requests.load(std::memory_order_acquire)) {
->>>>>>> eglantine/nx2
             return;
         }
         std::unique_lock lck{sync_request_mutex};
@@ -615,12 +598,9 @@ struct GPU::Impl {
     std::list<std::function<void()>> sync_requests;
     std::atomic<bool> has_sync_requests{};
     std::atomic<u64> current_sync_fence{};
-<<<<<<< HEAD
     std::atomic<u64> last_sync_fence{}; // written under sync_request_mutex
-=======
     std::atomic<u64> present_ns{};
     mutable std::atomic<s8> legacy_timestamps{-1};
-    u64 last_sync_fence{};
 
     // Maps queued by MapInOrder and not run yet, by the GPU addresses they change.
     struct PendingMap {
@@ -632,7 +612,6 @@ struct GPU::Impl {
     std::vector<PendingMap> pending_maps;
     u64 last_pending_map{};
     std::atomic<size_t> pending_map_count{};
->>>>>>> eglantine/nx2
     std::mutex sync_request_mutex;
     std::condition_variable sync_request_cv;
     bool sync_request_active{}; // protected by sync_request_mutex
