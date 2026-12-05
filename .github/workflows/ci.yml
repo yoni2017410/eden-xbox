@@ -11,6 +11,10 @@ name: CI
 on:
   pull_request:
     paths-ignore: ["docs/**", "**/*.md"]
+  # The fork's working branches build on every push and always produce a test appx.
+  push:
+    branches: [xbox-base, nx2-xbox]
+    paths-ignore: ["docs/**", "**/*.md"]
   workflow_dispatch:
     inputs:
       package:
@@ -36,5 +40,5 @@ jobs:
   build:
     uses: ./.github/workflows/build.yml
     with:
-      package: ${{ github.event_name == 'workflow_dispatch' && inputs.package }}
+      package: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.package) }}
     secrets: inherit

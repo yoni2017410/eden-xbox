@@ -196,19 +196,35 @@ jobs:
       # RelWithDebInfo. The link still writes jadyx.pdb.
       # The error report collector's address is read at configure time (src/jadyx/CMakeLists.txt);
       # without the secret the build ships with reports off.
+      # Both steps run through ci-run-logged.ps1, which turns compiler and CMake errors into an
+      # annotation readable through the checks API, and keeps the full log for the artifact below.
       - name: Configure
-        shell: cmd
+        shell: pwsh
         env:
           JADYX_REPORT_URL: ${{ secrets.JADYX_REPORT_URL }}
         run: >
-          tools\xbox\build-env.bat cmake --preset uwp-x64
+          tools/xbox/ci-run-logged.ps1 -Log configure.log -Command
+          "tools\xbox\build-env.bat cmake --preset uwp-x64
           -DUSE_CCACHE=ON -DCCACHE_BINARY=sccache
           -DCMAKE_POLICY_DEFAULT_CMP0141=NEW -DCMAKE_MSVC_DEBUG_INFORMATION_FORMAT=Embedded
-          -DJADYX_HOST_LTO=${{ inputs.lto && 'ON' || 'OFF' }}
+          -DJADYX_HOST_LTO=${{ inputs.lto && 'ON' || 'OFF' }}"
 
       - name: Build
-        shell: cmd
-        run: tools\xbox\build-env.bat cmake --build --preset uwp-x64 --target jadyx
+        shell: pwsh
+        run: >
+          tools/xbox/ci-run-logged.ps1 -Log build.log -Command
+          "tools\xbox\build-env.bat cmake --build --preset uwp-x64 --target jadyx"
+
+      - name: Upload build logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: build-logs
+          path: |
+            configure.log
+            build.log
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Test updater policy, HTTP and recovery
         shell: pwsh
@@ -265,6 +281,8 @@ jobs:
     needs: [mesa, emulator]
     runs-on: windows-2025
     timeout-minutes: 20
+    env:
+      HAS_PFX: ${{ secrets.JADYX_PFX_BASE64 != '' }}
     steps:
       - uses: actions/checkout@v7
 
@@ -278,11 +296,58 @@ jobs:
           name: spirv-to-dxil
           path: ${{ runner.temp }}/mesa
 
+      # A fork has no project signing secrets. It signs with its own self-signed test certificate
+      # instead, kept in the Actions cache so later builds keep the same signer and update in place
+      # on the console (after 7 days without a build the cache expires and a new one is made: then
+      # uninstall the app before installing the next build).
+      - name: Restore test signing certificate
+        id: devcert
+        if: env.HAS_PFX != 'true'
+        uses: actions/cache/restore@v6
+        with:
+          path: devcert
+          key: dev-signing-cert-v1
+
+      - name: Make test signing certificate
+        if: steps.devcert.outcome == 'success' && steps.devcert.outputs.cache-hit != 'true'
+        shell: powershell
+        run: |
+          $ErrorActionPreference = "Stop"
+          [xml]$mf = Get-Content dist\uwp\AppxManifest.xml -Raw
+          $subject = $mf.Package.Identity.Publisher
+          $cert = New-SelfSignedCertificate -Type Custom -Subject $subject -KeyUsage DigitalSignature `
+              -FriendlyName "Fork test signing" -CertStoreLocation Cert:\CurrentUser\My `
+              -NotAfter (Get-Date).AddYears(5) `
+              -TextExtension @("2.5.29.37={text}1.3.6.1.5.5.7.3.3", "2.5.29.19={text}")
+          $password = [Guid]::NewGuid().ToString("N")
+          New-Item -ItemType Directory -Force devcert | Out-Null
+          $secure = ConvertTo-SecureString $password -AsPlainText -Force
+          Export-PfxCertificate -Cert $cert -FilePath devcert\dev.pfx -Password $secure | Out-Null
+          Set-Content -Path devcert\password.txt -Value $password -NoNewline -Encoding ascii
+          "Made a test certificate for $subject"
+
+      - name: Save test signing certificate
+        if: steps.devcert.outcome == 'success' && steps.devcert.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: devcert
+          key: dev-signing-cert-v1
+
+      - name: Use test signing certificate
+        if: steps.devcert.outcome == 'success'
+        shell: powershell
+        run: |
+          $b64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes("devcert\dev.pfx"))
+          $pw = Get-Content devcert\password.txt -Raw
+          "::add-mask::$pw"
+          "DEV_PFX_BASE64=$b64" | Add-Content $env:GITHUB_ENV
+          "DEV_PFX_PASSWORD=$pw" | Add-Content $env:GITHUB_ENV
+
       - name: Pack and sign
         shell: powershell
         env:
-          JADYX_PFX_BASE64: ${{ secrets.JADYX_PFX_BASE64 }}
-          JADYX_PFX_PASSWORD: ${{ secrets.JADYX_PFX_PASSWORD }}
+          JADYX_PFX_BASE64: ${{ secrets.JADYX_PFX_BASE64 || env.DEV_PFX_BASE64 }}
+          JADYX_PFX_PASSWORD: ${{ secrets.JADYX_PFX_PASSWORD || env.DEV_PFX_PASSWORD }}
           PACKAGE_VERSION: ${{ inputs.package_version }}
         run: |
           $ErrorActionPreference = "Stop"
