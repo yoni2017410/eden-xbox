@@ -13,11 +13,7 @@ namespace Shader::IR {
 
 namespace Detail {
 
-<<<<<<< HEAD
-OpcodeMeta META_TABLE[537] = {
-=======
 OpcodeMeta META_TABLE[NUM_OPCODES] = {
->>>>>>> eglantine/nx2
 #define OPCODE(name_token, type_token, ...)                                                        \
     {                                                                                              \
         .name{#name_token},                                                                        \
@@ -28,11 +24,7 @@ OpcodeMeta META_TABLE[NUM_OPCODES] = {
 #undef OPCODE
 };
 
-<<<<<<< HEAD
-u8 NUM_ARGS[537] = {
-=======
 u8 NUM_ARGS[NUM_OPCODES] = {
->>>>>>> eglantine/nx2
 #define OPCODE(name_token, type_token, ...) u8(CalculateNumArgsOf(Opcode::name_token)),
 #include "opcodes.inc"
 #undef OPCODE

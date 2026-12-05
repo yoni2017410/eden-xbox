@@ -11,15 +11,12 @@
 #include <array>
 #include <bit>
 #include <climits>
-<<<<<<< HEAD
 #include <span>
 #include <tuple>
 #include <vector>
-=======
 #include <cstdlib>
 #include <optional>
 #include <span>
->>>>>>> eglantine/nx2
 
 #include <boost/container/static_vector.hpp>
 
@@ -32,13 +29,10 @@
 #include "shader_recompiler/backend/spirv/emit_spirv.h"
 #include "shader_recompiler/backend/spirv/emit_spirv_instructions.h"
 #include "shader_recompiler/backend/spirv/spirv_emit_context.h"
-<<<<<<< HEAD
 #include "shader_recompiler/local_memory_scratch.h"
 #include "shader_recompiler/tessellation_emulation.h"
 #include "shader_recompiler/transform_feedback_storage.h"
-=======
 #include "shader_recompiler/backend/spirv/ssbo_align_gate.h"
->>>>>>> eglantine/nx2
 
 namespace Shader::Backend::SPIRV {
 namespace {
@@ -809,11 +803,8 @@ EmitContext::EmitContext(const Profile& profile_, const RuntimeInfo& runtime_inf
     DefineCommonTypes(program.info);
     DefineCommonConstants();
     DefineInterfaces(program);
-<<<<<<< HEAD
     DefineTransformFeedbackStorage(program);
-=======
     DefineMesh(program);
->>>>>>> eglantine/nx2
     DefineLocalMemory(program);
     DefineSharedMemory(program);
     DefineSharedMemoryFunctions(program);
@@ -839,13 +830,9 @@ EmitContext::EmitContext(const Profile& profile_, const RuntimeInfo& runtime_inf
     }
     DefineAttributeMemAccess(program.info);
     DefineWriteStorageCasLoopFunction(program.info);
-<<<<<<< HEAD
     DefineWaveUniformShuffleFunction(program.info);
-    DefineGlobalMemoryFunctions(program.info);
-=======
     DefineGlobalMemoryFunctions(program);
     DefineMeshEmulationOutput();
->>>>>>> eglantine/nx2
     DefineRescalingInput(program.info);
     DefineRenderArea(program.info);
     DefineBlendConstants();
@@ -1568,10 +1555,9 @@ void EmitContext::DefineWriteStorageCasLoopFunction(const Info& info) {
     write_storage_cas_loop_func = func;
 }
 
-<<<<<<< HEAD
 void EmitContext::DefineWaveUniformShuffleFunction(const Info& info) {
     if (!info.uses_subgroup_shuffles || !profile.has_broken_divergent_shuffle_index ||
-        !profile.SupportsSubgroupStage(stage)) {
+        !SupportsSubgroups()) {
         return;
     }
     AddCapability(spv::Capability::GroupNonUniform);
@@ -1631,31 +1617,13 @@ void EmitContext::DefineWaveUniformShuffleFunction(const Info& info) {
     wave_uniform_shuffle_func = func;
 }
 
-void EmitContext::DefineGlobalMemoryFunctions(const Info& info) {
-=======
 void EmitContext::DefineGlobalMemoryFunctions(const IR::Program& program) {
     const Info& info{program.info};
->>>>>>> eglantine/nx2
     if (!info.uses_global_memory || !profile.support_int64) {
         return;
     }
     using DefPtr = Id StorageDefinitions::*;
     const Id zero{u32_zero_value};
-<<<<<<< HEAD
-    // Without descriptor aliasing each constant buffer only has its U32x4 view and each storage
-    // buffer its U32 view, so the descriptor is read and the data accessed one word at a time.
-    const bool aliasing{profile.support_descriptor_aliasing};
-    const auto load_cbuf_word{[&](const StorageBufferDescriptor& ssbo, u32 word) {
-        const Id pointer{OpAccessChain(uniform_types.U32x4, cbufs[ssbo.cbuf_index].U32x4, zero,
-                                       Const(word / 4))};
-        return OpCompositeExtract(U32[1], OpLoad(U32[4], pointer), word % 4);
-    }};
-    const auto word_pointer{[&](size_t index, Id word_index, u32 component) {
-        const Id element{component == 0 ? word_index
-                                        : OpIAdd(U32[1], word_index, Const(component))};
-        return OpAccessChain(storage_types.U32.element, ssbos[index].U32, zero, element);
-    }};
-=======
     const bool inline_mesh_loads{profile.has_broken_mesh_global_memory_calls &&
                                  runtime_info.mesh_as_compute &&
                                  (stage == Stage::Task || stage == Stage::Mesh)};
@@ -1664,7 +1632,22 @@ void EmitContext::DefineGlobalMemoryFunctions(const IR::Program& program) {
                            : spv::FunctionControlMask::MaskNone};
     const spv::FunctionControlMask load_control{
         inline_mesh_loads ? spv::FunctionControlMask::Inline : helper_control};
->>>>>>> eglantine/nx2
+    // Without descriptor aliasing (D3D12) each constant buffer only has its U32x4 view and each
+    // storage buffer its U32 view, so wider accesses go one word at a time.
+    const bool aliasing{profile.support_descriptor_aliasing};
+    const auto load_cbuf_word{[&](const StorageBufferDescriptor& ssbo, u32 word) {
+        if (aliasing) {
+            return OpLoad(U32[1], OpAccessChain(uniform_types.U32, cbufs[ssbo.cbuf_index].U32, zero,
+                                                Const(word)));
+        }
+        const Id pointer{OpAccessChain(uniform_types.U32x4, cbufs[ssbo.cbuf_index].U32x4, zero,
+                                       Const(word / 4))};
+        return OpCompositeExtract(U32[1], OpLoad(U32[4], pointer), word % 4);
+    }};
+    const auto split_words{[&](u32 shift) {
+        return shift > 2 && (!aliasing || (SsboAlignFixEnabled() &&
+                                           profile.min_ssbo_alignment < (1U << shift)));
+    }};
     const auto define_body{[&](DefPtr ssbo_member, Id addr, Id element_pointer, u32 shift,
                                auto&& callback) {
         AddLabel();
@@ -1672,34 +1655,6 @@ void EmitContext::DefineGlobalMemoryFunctions(const IR::Program& program) {
         const u64 ssbo_align_mask{~(profile.min_ssbo_alignment - 1U)};
         const auto base_address{[&](size_t index) {
             const auto& ssbo{info.storage_buffers_descriptors[index]};
-<<<<<<< HEAD
-            Id unaligned_addr;
-            Id size_word;
-            if (aliasing) {
-                const Id ssbo_addr_cbuf_offset{Const(ssbo.cbuf_offset / 8)};
-                const Id ssbo_size_cbuf_offset{Const(ssbo.cbuf_offset / 4 + 2)};
-                const Id ssbo_addr_pointer{OpAccessChain(uniform_types.U32x2,
-                                                         cbufs[ssbo.cbuf_index].U32x2, zero,
-                                                         ssbo_addr_cbuf_offset)};
-                const Id ssbo_size_pointer{OpAccessChain(
-                    uniform_types.U32, cbufs[ssbo.cbuf_index].U32, zero, ssbo_size_cbuf_offset)};
-                unaligned_addr = OpBitcast(U64, OpLoad(U32[2], ssbo_addr_pointer));
-                size_word = OpLoad(U32[1], ssbo_size_pointer);
-            } else {
-                const u32 word{ssbo.cbuf_offset / 4};
-                unaligned_addr = OpBitcast(U64, OpCompositeConstruct(U32[2],
-                                                                     load_cbuf_word(ssbo, word),
-                                                                     load_cbuf_word(ssbo, word + 1)));
-                size_word = load_cbuf_word(ssbo, word + 2);
-            }
-
-            const u64 ssbo_align_mask{~(profile.min_ssbo_alignment - 1U)};
-            const Id ssbo_addr{OpBitwiseAnd(U64, unaligned_addr, Constant(U64, ssbo_align_mask))};
-            const Id ssbo_size{OpUConvert(U64, size_word)};
-            const Id ssbo_end{OpIAdd(U64, ssbo_addr, ssbo_size)};
-            const Id cond{OpLogicalAnd(U1, OpUGreaterThanEqual(U1, addr, ssbo_addr),
-                                       OpULessThan(U1, addr, ssbo_end))};
-=======
             const Id words{EmitGetCbufU32x2(*this, IR::Value{ssbo.cbuf_index},
                                            IR::Value{ssbo.cbuf_offset})};
             if (ssbo.indirect_offset == ~0U) {
@@ -1731,26 +1686,16 @@ void EmitContext::DefineGlobalMemoryFunctions(const IR::Program& program) {
             return OpBitwiseAnd(U64, OpBitcast(U64, pointer_words), Constant(U64, ssbo_align_mask));
         }};
         const auto access{[&](size_t index, Id ssbo_addr, Id cond) {
->>>>>>> eglantine/nx2
             const Id then_label{OpLabel()};
             const Id else_label{OpLabel()};
             OpSelectionMerge(else_label, spv::SelectionControlMask::MaskNone);
             OpBranchConditional(cond, then_label, else_label);
             AddLabel(then_label);
+            const Id ssbo_id{ssbos[index].*ssbo_member};
             const Id ssbo_offset{OpUConvert(U32[1], OpISub(U64, addr, ssbo_addr))};
-<<<<<<< HEAD
-            if (aliasing) {
-                const Id ssbo_id{ssbos[index].*ssbo_member};
-                const Id ssbo_index{OpShiftRightLogical(U32[1], ssbo_offset, Const(shift))};
-                callback(OpAccessChain(element_pointer, ssbo_id, zero, ssbo_index), index);
-            } else {
-                callback(OpShiftRightLogical(U32[1], ssbo_offset, Const(2U)), index);
-            }
-=======
             const Id ssbo_index{OpShiftRightLogical(U32[1], ssbo_offset, Const(shift))};
             const Id ssbo_pointer{OpAccessChain(element_pointer, ssbo_id, zero, ssbo_index)};
             callback(ssbo_pointer, ssbo_id, ssbo_index);
->>>>>>> eglantine/nx2
             AddLabel(else_label);
         }};
         if (info.native_global_bounds) {
@@ -1799,42 +1744,19 @@ void EmitContext::DefineGlobalMemoryFunctions(const IR::Program& program) {
                 continue;
             }
             const auto& ssbo{info.storage_buffers_descriptors[index]};
-            const Id ssbo_size_cbuf_offset{Const(ssbo.cbuf_offset / 4 + 2)};
-            const Id ssbo_size_pointer{OpAccessChain(uniform_types.U32, cbufs[ssbo.cbuf_index].U32,
-                                                     zero, ssbo_size_cbuf_offset)};
             const Id ssbo_addr{base_address(index)};
-            const Id ssbo_size{OpUConvert(U64, OpLoad(U32[1], ssbo_size_pointer))};
+            const Id ssbo_size{OpUConvert(U64, load_cbuf_word(ssbo, ssbo.cbuf_offset / 4 + 2))};
             const Id ssbo_end{OpIAdd(U64, ssbo_addr, ssbo_size)};
             const Id cond{OpLogicalAnd(U1, OpUGreaterThanEqual(U1, addr, ssbo_addr),
                                        OpULessThan(U1, addr, ssbo_end))};
             access(index, ssbo_addr, cond);
         }
     }};
-    // With aliasing the callbacks get a pointer to the element; without it, the index of its
-    // first word in the U32 view.
     const auto define_load{[&](DefPtr ssbo_member, Id element_pointer, Id type, u32 shift) {
         const Id function_type{TypeFunction(type, U64)};
         const Id func_id{OpFunction(type, load_control, function_type)};
         const Id addr{OpFunctionParameter(U64)};
-<<<<<<< HEAD
-        const u32 words{1U << (shift - 2)};
-        define_body(ssbo_member, addr, element_pointer, shift, [&](Id location, size_t index) {
-            if (aliasing) {
-                OpReturnValue(OpLoad(type, location));
-                return;
-            }
-            if (words == 1) {
-                OpReturnValue(OpLoad(U32[1], word_pointer(index, location, 0)));
-                return;
-            }
-            std::array<Id, 4> values;
-            for (u32 component = 0; component < words; ++component) {
-                values[component] = OpLoad(U32[1], word_pointer(index, location, component));
-            }
-            OpReturnValue(OpCompositeConstruct(type, std::span<const Id>(values.data(), words)));
-        });
-=======
-        if (shift > 2 && SsboAlignFixEnabled() && profile.min_ssbo_alignment < (1U << shift)) {
+        if (split_words(shift)) {
             // Bindings are only aligned to min_ssbo_alignment, so read the words of the buffer
             // found for the address instead of a vector view that could start before the access.
             const u32 count = 1U << (shift - 2);
@@ -1856,7 +1778,6 @@ void EmitContext::DefineGlobalMemoryFunctions(const IR::Program& program) {
         }
         define_body(ssbo_member, addr, element_pointer, shift,
                     [&](Id ssbo_pointer, Id, Id) { OpReturnValue(OpLoad(type, ssbo_pointer)); });
->>>>>>> eglantine/nx2
         OpReturnValue(ConstantNull(type));
         OpFunctionEnd();
         return func_id;
@@ -1866,21 +1787,7 @@ void EmitContext::DefineGlobalMemoryFunctions(const IR::Program& program) {
         const Id func_id{OpFunction(void_id, helper_control, function_type)};
         const Id addr{OpFunctionParameter(U64)};
         const Id data{OpFunctionParameter(type)};
-<<<<<<< HEAD
-        const u32 words{1U << (shift - 2)};
-        define_body(ssbo_member, addr, element_pointer, shift, [&](Id location, size_t index) {
-            if (aliasing) {
-                OpStore(location, data);
-            } else if (words == 1) {
-                OpStore(word_pointer(index, location, 0), data);
-            } else {
-                for (u32 component = 0; component < words; ++component) {
-                    OpStore(word_pointer(index, location, component),
-                            OpCompositeExtract(U32[1], data, component));
-                }
-            }
-=======
-        if (shift > 2 && SsboAlignFixEnabled() && profile.min_ssbo_alignment < (1U << shift)) {
+        if (split_words(shift)) {
             const u32 count = 1U << (shift - 2);
             define_body(&StorageDefinitions::U32, addr, storage_types.U32.element, 2,
                         [&](Id, Id ssbo_id, Id word_index) {
@@ -1899,7 +1806,6 @@ void EmitContext::DefineGlobalMemoryFunctions(const IR::Program& program) {
         }
         define_body(ssbo_member, addr, element_pointer, shift, [&](Id ssbo_pointer, Id, Id) {
             OpStore(ssbo_pointer, data);
->>>>>>> eglantine/nx2
             OpReturn();
         });
         OpReturn();
@@ -2488,40 +2394,10 @@ void EmitContext::DefineImages(const Info& info, u32& binding, u32& scaling_inde
     }
 }
 
-<<<<<<< HEAD
 /// The subgroup built-ins and FSWZADD tables the warp instructions read, which do not depend on
 /// the stage's interface.
 void EmitContext::DefineSubgroupInputs(const Info& info) {
-    if (info.uses_subgroup_mask && profile.SupportsSubgroupStage(stage)) {
-=======
-void EmitContext::DefineInputs(const IR::Program& program) {
-    const Info& info{program.info};
-    const VaryingState loads{info.loads.mask | info.passthrough.mask};
-
-    if (info.uses_workgroup_id) {
-        workgroup_id = DefineInput(*this, U32[3], false, spv::BuiltIn::WorkgroupId);
-    }
-    if (info.uses_local_invocation_id) {
-        local_invocation_id = DefineInput(*this, U32[3], false, spv::BuiltIn::LocalInvocationId);
-    }
-    if (info.uses_invocation_id) {
-        invocation_id = DefineInput(*this, U32[1], false, spv::BuiltIn::InvocationId);
-    }
-    if (info.uses_invocation_info &&
-        (stage == Shader::Stage::TessellationControl || stage == Shader::Stage::TessellationEval)) {
-        patch_vertices_in = DefineInput(*this, U32[1], false, spv::BuiltIn::PatchVertices);
-    }
-    if (info.uses_sample_id) {
-        sample_id = DefineInput(*this, U32[1], false, spv::BuiltIn::SampleId);
-        if (stage == Stage::Fragment) {
-            Decorate(sample_id, spv::Decoration::Flat);
-        }
-    }
-    if (info.uses_is_helper_invocation) {
-        is_helper_invocation = DefineInput(*this, U1, false, spv::BuiltIn::HelperInvocation);
-    }
     if (info.uses_subgroup_mask && SupportsSubgroups()) {
->>>>>>> eglantine/nx2
         subgroup_mask_eq = DefineInput(*this, U32[4], false, spv::BuiltIn::SubgroupEqMaskKHR);
         subgroup_mask_lt = DefineInput(*this, U32[4], false, spv::BuiltIn::SubgroupLtMaskKHR);
         subgroup_mask_le = DefineInput(*this, U32[4], false, spv::BuiltIn::SubgroupLeMaskKHR);

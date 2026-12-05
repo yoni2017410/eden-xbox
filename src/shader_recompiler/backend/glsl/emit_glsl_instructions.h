@@ -485,11 +485,7 @@ void EmitStorageAtomicXor32(EmitContext& ctx, IR::Inst& inst, const IR::Value& b
 void EmitStorageAtomicExchange32(EmitContext& ctx, IR::Inst& inst, const IR::Value& binding,
                                  const IR::Value& offset, std::string_view value);
 void EmitStorageAtomicCompareExchange32(EmitContext& ctx, IR::Inst& inst, const IR::Value& binding,
-<<<<<<< HEAD
-                                        const IR::Value& offset, std::string_view compare,
-=======
                                         const IR::Value& offset, std::string_view comparator,
->>>>>>> eglantine/nx2
                                         std::string_view value);
 void EmitStorageAtomicIAdd64(EmitContext& ctx, IR::Inst& inst, const IR::Value& binding,
                              const IR::Value& offset, std::string_view value);

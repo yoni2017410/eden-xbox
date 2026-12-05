@@ -1328,13 +1328,8 @@ small_vector<StorageBufferAddr, 4> NativePointerCandidates(const IR::U32& low_ad
 }
 
 /// Collects the storage buffer used by a global memory instruction and the instruction itself
-<<<<<<< HEAD
-void CollectStorageBuffers(IR::Block& block, IR::Inst& inst, StorageInfo& info,
-                           Shader::Info& shader_info) {
-=======
 void CollectStorageBuffers(IR::Block& block, IR::Inst& inst, StorageInfo& info, Environment& env,
-                           const TrackingConditions& conditions) {
->>>>>>> eglantine/nx2
+                           const TrackingConditions& conditions, Shader::Info& shader_info) {
     // NVN puts storage buffers in a specific range, we have to bias towards these addresses to
     // avoid getting false positives
     static constexpr Bias nvn_bias{
@@ -1538,12 +1533,6 @@ void ReplaceAtomic(IR::Block& block, IR::Inst& inst, const IR::U32& storage_inde
                    const IR::U32& offset) {
     const IR::Opcode new_opcode{GlobalToStorage(inst.GetOpcode())};
     const auto it{IR::Block::InstructionList::s_iterator_to(inst)};
-    if (inst.GetOpcode() == IR::Opcode::GlobalAtomicCompareExchange32) {
-        const IR::Value value{&*block.PrependNewInst(
-            it, new_opcode, {storage_index, offset, inst.Arg(1), inst.Arg(2)})};
-        inst.ReplaceUsesWith(value);
-        return;
-    }
     const IR::Value value{
         &*block.PrependNewInst(it, new_opcode, {storage_index, offset, inst.Arg(1)})};
     inst.ReplaceUsesWith(value);
@@ -1589,7 +1578,6 @@ void Replace(IR::Block& block, IR::Inst& inst, const IR::U32& storage_index,
     case IR::Opcode::GlobalAtomicOr32:
     case IR::Opcode::GlobalAtomicXor32:
     case IR::Opcode::GlobalAtomicExchange32:
-    case IR::Opcode::GlobalAtomicCompareExchange32:
     case IR::Opcode::GlobalAtomicIAdd64:
     case IR::Opcode::GlobalAtomicSMin64:
     case IR::Opcode::GlobalAtomicUMin64:
@@ -1648,17 +1636,17 @@ void GlobalMemoryToStorageBufferPass(Environment& env, IR::Program& program,
     info.iterator_words = CollectIteratorWords(program);
     info.atomic_pointers = CollectAtomicPointers(program);
     const auto collect = [&] {
+        // Counted again on each collection, so only the last one's figures remain.
+        program.info.global_memory_fallbacks = 0;
+        program.info.global_memory_unresolved = 0;
         for (IR::Block* const block : program.post_order_blocks) {
             for (IR::Inst& inst : block->Instructions()) {
                 if (!IsGlobalMemory(inst)) {
                     continue;
                 }
                 conditions.current = block;
-                CollectStorageBuffers(*block, inst, info, env, conditions);
+                CollectStorageBuffers(*block, inst, info, env, conditions, program.info);
             }
-<<<<<<< HEAD
-            CollectStorageBuffers(*block, inst, info, program.info);
-=======
         }
     };
     collect();
@@ -1686,7 +1674,6 @@ void GlobalMemoryToStorageBufferPass(Environment& env, IR::Program& program,
         if (info.set.size() > max_ssbos) {
             // Never more storage buffers than a stage binds: without the table entries, then.
             info = std::move(with_tables);
->>>>>>> eglantine/nx2
         }
     }
     if (info.set.size() > max_ssbos) {

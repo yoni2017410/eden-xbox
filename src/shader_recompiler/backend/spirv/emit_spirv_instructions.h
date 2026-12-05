@@ -383,11 +383,7 @@ Id EmitStorageAtomicXor32(EmitContext& ctx, const IR::Value& binding, const IR::
 Id EmitStorageAtomicExchange32(EmitContext& ctx, const IR::Value& binding, const IR::Value& offset,
                                Id value);
 Id EmitStorageAtomicCompareExchange32(EmitContext& ctx, const IR::Value& binding,
-<<<<<<< HEAD
-                                      const IR::Value& offset, Id compare, Id value);
-=======
                                       const IR::Value& offset, Id comparator, Id value);
->>>>>>> eglantine/nx2
 Id EmitStorageAtomicIAdd64(EmitContext& ctx, const IR::Value& binding, const IR::Value& offset,
                            Id value);
 Id EmitStorageAtomicSMin64(EmitContext& ctx, const IR::Value& binding, const IR::Value& offset,
@@ -438,20 +434,6 @@ Id EmitStorageAtomicMaxF16x2(EmitContext& ctx, const IR::Value& binding, const I
                              Id value);
 Id EmitStorageAtomicMaxF32x2(EmitContext& ctx, const IR::Value& binding, const IR::Value& offset,
                              Id value);
-<<<<<<< HEAD
-Id EmitGlobalAtomicIAdd32(EmitContext& ctx);
-Id EmitGlobalAtomicSMin32(EmitContext& ctx);
-Id EmitGlobalAtomicUMin32(EmitContext& ctx);
-Id EmitGlobalAtomicSMax32(EmitContext& ctx);
-Id EmitGlobalAtomicUMax32(EmitContext& ctx);
-Id EmitGlobalAtomicInc32(EmitContext& ctx);
-Id EmitGlobalAtomicDec32(EmitContext& ctx);
-Id EmitGlobalAtomicAnd32(EmitContext& ctx);
-Id EmitGlobalAtomicOr32(EmitContext& ctx);
-Id EmitGlobalAtomicXor32(EmitContext& ctx);
-Id EmitGlobalAtomicExchange32(EmitContext& ctx);
-Id EmitGlobalAtomicCompareExchange32(EmitContext& ctx);
-=======
 Id EmitGlobalAtomicIAdd32(EmitContext& ctx, Id address, Id value);
 Id EmitGlobalAtomicSMin32(EmitContext& ctx, Id address, Id value);
 Id EmitGlobalAtomicUMin32(EmitContext& ctx, Id address, Id value);
@@ -465,7 +447,6 @@ Id EmitGlobalAtomicXor32(EmitContext& ctx, Id address, Id value);
 Id EmitGlobalAtomicExchange32(EmitContext& ctx, Id address, Id value);
 Id EmitGlobalAtomicCompareExchange32(EmitContext& ctx, const IR::Value& address, Id comparator,
                                      Id value);
->>>>>>> eglantine/nx2
 Id EmitGlobalAtomicIAdd64(EmitContext& ctx);
 Id EmitGlobalAtomicSMin64(EmitContext& ctx);
 Id EmitGlobalAtomicUMin64(EmitContext& ctx);

@@ -10,12 +10,9 @@
 #pragma once
 
 #include <array>
-<<<<<<< HEAD
 #include <string>
-=======
 #include <utility>
 #include <vector>
->>>>>>> eglantine/nx2
 #include "common/container/unordered_map.h"
 
 #include "common/common_types.h"
@@ -77,7 +74,6 @@ struct ConstBufferAddr {
     IR::U32 dynamic_offset;
     u32 count;
     bool has_secondary;
-<<<<<<< HEAD
     /// The handle is a fragment input instead of a constant buffer word; offset holds the attribute.
     bool varying_handle{};
     /// The dynamic offset is a constant buffer value shifted left, the same for the whole draw
@@ -88,9 +84,7 @@ struct ConstBufferAddr {
     /// Applied after the shifts
     u32 mask = 0xffffffff;
     u32 secondary_mask = 0xffffffff;
-=======
     u32 handle_program{~0U}; ///< index in Info::handle_programs for a handle computed per draw
->>>>>>> eglantine/nx2
 };
 
 class Environment {

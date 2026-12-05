@@ -32,11 +32,7 @@ bool UndefIsZero() {
 // downstream of DXIL do. The guest never relies on what such a read holds, so zero is a value it
 // accepts, and one no compiler may change.
 Id EmitUndefU1(EmitContext& ctx) {
-<<<<<<< HEAD
-    return ctx.false_value;
-=======
     return UndefIsZero() ? ctx.false_value : ctx.OpUndef(ctx.U1);
->>>>>>> eglantine/nx2
 }
 
 Id EmitUndefU8(EmitContext&) {
@@ -48,11 +44,7 @@ Id EmitUndefU16(EmitContext&) {
 }
 
 Id EmitUndefU32(EmitContext& ctx) {
-<<<<<<< HEAD
-    return ctx.u32_zero_value;
-=======
     return UndefIsZero() ? ctx.u32_zero_value : ctx.OpUndef(ctx.U32[1]);
->>>>>>> eglantine/nx2
 }
 
 Id EmitUndefU64(EmitContext&) {

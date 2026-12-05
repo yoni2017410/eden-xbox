@@ -182,17 +182,10 @@ void EmitStorageAtomicExchange32(EmitContext& ctx, IR::Inst& inst, const IR::Val
 }
 
 void EmitStorageAtomicCompareExchange32(EmitContext& ctx, IR::Inst& inst, const IR::Value& binding,
-<<<<<<< HEAD
-                                        const IR::Value& offset, std::string_view compare,
-                                        std::string_view value) {
-    ctx.AddU32("{}=atomicCompSwap({}_ssbo{}[{}>>2],{},{});", inst, ctx.stage_name, binding.U32(),
-               ctx.var_alloc.Consume(offset), compare, value);
-=======
                                         const IR::Value& offset, std::string_view comparator,
                                         std::string_view value) {
     ctx.AddU32("{}=atomicCompSwap({}_ssbo{}[{}>>2],{},{});", inst, ctx.stage_name, binding.U32(),
                ctx.var_alloc.Consume(offset), comparator, value);
->>>>>>> eglantine/nx2
 }
 
 void EmitStorageAtomicIAdd64(EmitContext& ctx, IR::Inst& inst, const IR::Value& binding,

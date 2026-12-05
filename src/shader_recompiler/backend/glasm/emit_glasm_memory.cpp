@@ -571,13 +571,6 @@ void EmitGlobalAtomicCompareExchange32(EmitContext&) {
     throw NotImplementedException("GLASM instruction");
 }
 
-<<<<<<< HEAD
-=======
-void EmitStorageAtomicCompareExchange32(EmitContext&) {
-    throw NotImplementedException("GLASM instruction");
-}
-
->>>>>>> eglantine/nx2
 void EmitGlobalAtomicIAdd64(EmitContext&) {
     throw NotImplementedException("GLASM instruction");
 }

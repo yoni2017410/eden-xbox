@@ -10,13 +10,10 @@
 #pragma once
 
 #include <array>
-<<<<<<< HEAD
 #include <utility>
 #include <vector>
-=======
 #include <bit>
 #include <optional>
->>>>>>> eglantine/nx2
 
 #include <sirit/sirit.h>
 #include "common/container/unordered_map.h"
@@ -183,7 +180,6 @@ struct GenericElementInfo {
     u32 num_components{};
 };
 
-<<<<<<< HEAD
 /// An output holding a copy of captured components, for stream output (xfb_copy_outputs).
 struct TransformFeedbackCopy {
     Id id{};
@@ -194,7 +190,6 @@ struct TransformFeedbackCopy {
 /// Whether a transform feedback copy can carry attribute: the outputs whose values a stage has.
 [[nodiscard]] bool IsCopyableCapture(IR::Attribute attribute);
 
-=======
 struct CooperativeHmmaTypes {
     Id float16{};
     Id float16x2{};
@@ -203,7 +198,6 @@ struct CooperativeHmmaTypes {
     Id matrix_c{};
 };
 
->>>>>>> eglantine/nx2
 class EmitContext final : public Sirit::Module {
 public:
     explicit EmitContext(const Profile& profile, const RuntimeInfo& runtime_info,
@@ -607,12 +601,8 @@ private:
     void DefineImages(const Info& info, u32& binding, u32& scaling_index);
     void DefineAttributeMemAccess(const Info& info);
     void DefineWriteStorageCasLoopFunction(const Info& info);
-<<<<<<< HEAD
     void DefineWaveUniformShuffleFunction(const Info& info);
-    void DefineGlobalMemoryFunctions(const Info& info);
-=======
     void DefineGlobalMemoryFunctions(const IR::Program& program);
->>>>>>> eglantine/nx2
     void DefineRescalingInput(const Info& info);
     void DefineRescalingInputPushConstant();
     void DefineRescalingInputUniformConstant();

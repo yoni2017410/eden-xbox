@@ -38,7 +38,6 @@ void QuadShufflePass(Environment& env, IR::Program& program);
 void RescalingPass(IR::Program& program);
 void SsaRewritePass(IR::Program& program);
 void PositionPass(Environment& env, IR::Program& program);
-<<<<<<< HEAD
 /// Stage constants holding, per axis (u, v), the texture descriptors whose sampler mirrors once and
 /// clamps to the border. Those samples take the coordinate's absolute value.
 inline constexpr u32 MIRROR_BORDER_FIRST_CONSTANT = 6;
@@ -53,9 +52,7 @@ struct VertexFetchFixup {
     u8 components{4};
 };
 void VertexFetchPass(IR::Program& program, const std::array<VertexFetchFixup, 32>& fixups);
-=======
 void BlitConstantsPass(Environment& env, IR::Program& program);
->>>>>>> eglantine/nx2
 void TexturePass(Environment& env, IR::Program& program, const HostTranslateInfo& host_info);
 void LayerPass(IR::Program& program, const HostTranslateInfo& host_info);
 void VendorWorkaroundPass(IR::Program& program);

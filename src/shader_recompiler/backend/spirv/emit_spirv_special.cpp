@@ -657,7 +657,10 @@ void EmitPrologue(EmitContext& ctx) {
 }
 
 void EmitEpilogue(EmitContext& ctx) {
-<<<<<<< HEAD
+    if (ctx.stage == Stage::Task || ctx.stage == Stage::Mesh) {
+        EmitMeshEpilogue(ctx);
+        return;
+    }
     if (ctx.stage == Stage::VertexB) {
         WriteTransformFeedbackStorage(ctx);
         if (ctx.runtime_info.tess_capture) {
@@ -701,14 +704,6 @@ void EmitEpilogue(EmitContext& ctx) {
                                    ctx.runtime_info.tess_emulation == TessEmulation::EvalVertex};
     if ((ctx.stage == Stage::VertexB || evaluates_as_vertex) &&
         ctx.runtime_info.convert_depth_mode && !ctx.profile.support_native_ndc) {
-=======
-    if (ctx.stage == Stage::Task || ctx.stage == Stage::Mesh) {
-        EmitMeshEpilogue(ctx);
-        return;
-    }
-    if (ctx.stage == Stage::VertexB && ctx.runtime_info.convert_depth_mode &&
-        !ctx.profile.support_native_ndc) {
->>>>>>> eglantine/nx2
         ConvertDepthMode(ctx);
     }
     // Before the fragment output passes, which may demote the lanes that still own the slot.
@@ -738,21 +733,11 @@ void EmitEmitVertex(EmitContext& ctx, const IR::Value& stream) {
     if (ctx.runtime_info.convert_depth_mode && !ctx.profile.support_native_ndc) {
         ConvertDepthMode(ctx);
     }
-<<<<<<< HEAD
-    if (!ctx.profile.support_geometry_streams) {
-        // GeometryStreams is optional, but ordinary geometry shaders can always emit stream 0.
-        // Do not silently redirect another (or a dynamically selected) stream to the rasterizer.
-        if (!stream.IsImmediate() || stream.U32() != 0) {
-            throw NotImplementedException("Nonzero or dynamic geometry stream");
-        }
-        ctx.OpEmitVertex();
-=======
     // Stream 0 is the plain EmitVertex, which needs no GeometryStreams capability.
     if (stream.IsImmediate() && stream.U32() == 0) {
         ctx.OpEmitVertex();
     } else if (!ctx.profile.support_geometry_streams) {
         throw NotImplementedException("Geometry streams");
->>>>>>> eglantine/nx2
     } else if (stream.IsImmediate()) {
         ctx.OpEmitStreamVertex(ctx.Def(stream));
     } else {
@@ -767,19 +752,11 @@ void EmitEmitVertex(EmitContext& ctx, const IR::Value& stream) {
 }
 
 void EmitEndPrimitive(EmitContext& ctx, const IR::Value& stream) {
-<<<<<<< HEAD
-    if (!ctx.profile.support_geometry_streams) {
-        if (!stream.IsImmediate() || stream.U32() != 0) {
-            throw NotImplementedException("Nonzero or dynamic geometry stream");
-        }
-        ctx.OpEndPrimitive();
-=======
     // Stream 0 is the plain EndPrimitive, which needs no GeometryStreams capability.
     if (stream.IsImmediate() && stream.U32() == 0) {
         ctx.OpEndPrimitive();
     } else if (!ctx.profile.support_geometry_streams) {
         throw NotImplementedException("Geometry streams");
->>>>>>> eglantine/nx2
     } else if (stream.IsImmediate()) {
         ctx.OpEndStreamPrimitive(ctx.Def(stream));
     } else {

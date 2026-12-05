@@ -132,7 +132,11 @@ Id GuestLane(EmitContext& ctx, Id index) {
     return ctx.OpBitwiseAnd(ctx.U32[1], index, ctx.Const(31U));
 }
 
-<<<<<<< HEAD
+bool UseShuffleFallback(EmitContext& ctx) {
+    return ctx.profile.has_broken_spirv_subgroup_shuffle ||
+           (ctx.profile.has_broken_spirv_fragment_shuffle && ctx.stage == Stage::Fragment);
+}
+
 // wanted: lanes that need the result (the others may skip their pass of the wave-uniform
 // shuffle); an invalid id means every lane.
 Id ShuffleAbsolute(EmitContext& ctx, Id value, Id src_thread_id, Id wanted = Id{}) {
@@ -142,16 +146,7 @@ Id ShuffleAbsolute(EmitContext& ctx, Id value, Id src_thread_id, Id wanted = Id{
         return ctx.OpFunctionCall(ctx.U32[1], ctx.wave_uniform_shuffle_func, value, src_thread_id,
                                   want);
     }
-    if (!ctx.profile.has_broken_spirv_subgroup_shuffle) {
-=======
-bool UseShuffleFallback(EmitContext& ctx) {
-    return ctx.profile.has_broken_spirv_subgroup_shuffle ||
-           (ctx.profile.has_broken_spirv_fragment_shuffle && ctx.stage == Stage::Fragment);
-}
-
-Id ShuffleAbsolute(EmitContext& ctx, Id value, Id src_thread_id) {
     if (!UseShuffleFallback(ctx)) {
->>>>>>> eglantine/nx2
         return ctx.OpGroupNonUniformShuffle(ctx.U32[1], SubgroupScope(ctx), value, src_thread_id);
     }
     Id result{ctx.u32_zero_value};

@@ -195,14 +195,11 @@ struct TextureBufferDescriptor {
     u32 secondary_shift_left;
     u32 count;
     u32 size_shift;
-<<<<<<< HEAD
     u32 mask = 0xffffffff;
     u32 secondary_mask = 0xffffffff;
-=======
     /// Index in Info::handle_programs when the handle is computed at draw time (read from a
     /// storage buffer), ~0 when it is the constant buffer word.
     u32 handle_program{~0U};
->>>>>>> eglantine/nx2
 
     auto operator<=>(const TextureBufferDescriptor&) const = default;
 };
@@ -239,7 +236,6 @@ struct TextureDescriptor {
     u32 secondary_shift_left;
     u32 count;
     u32 size_shift;
-<<<<<<< HEAD
     /// The handle arrives per primitive through the generic input IR::Attribute(cbuf_offset),
     /// so the draw provides it (GraphicsPipeline::VertexTextureHandle); no constant buffer holds it.
     bool varying_handle;
@@ -253,11 +249,9 @@ struct TextureDescriptor {
     /// The elements are the distinct handles of the stage's texture_remap_arrays of this pool,
     /// chosen when drawing; the cbuf fields are those of its first array.
     bool remap_pool = false;
-=======
     /// Index in Info::handle_programs when the handle is computed at draw time (read from a
     /// storage buffer), ~0 when it is the constant buffer word above.
     u32 handle_program{~0U};
->>>>>>> eglantine/nx2
 
     auto operator<=>(const TextureDescriptor&) const = default;
 };
@@ -305,13 +299,10 @@ struct ImageDescriptor {
     u32 cbuf_offset;
     u32 count;
     u32 size_shift;
-<<<<<<< HEAD
     RawImageLoad raw_load{};
-=======
     /// Index in Info::handle_programs when the handle is computed at draw time (read from a
     /// storage buffer), ~0 when it is the constant buffer word.
     u32 handle_program{~0U};
->>>>>>> eglantine/nx2
 
     auto operator<=>(const ImageDescriptor&) const = default;
 };
@@ -428,12 +419,10 @@ struct Info {
     bool uses_atomic_s32_max{};
     bool uses_int64_bit_atomics{};
     bool uses_global_memory{};
-<<<<<<< HEAD
     // Global memory accesses that could not be mapped to a storage buffer and run through the
     // slower NVN fallback functions: untracked by the pass, or with no trackable low address.
     u32 global_memory_fallbacks{};
     u32 global_memory_unresolved{};
-=======
     bool requires_coherent_global_memory{};
     bool requires_coherent_image_memory{};
     /// Set by the SPIR-V backend when HMMA runs on cooperative matrices, which need full subgroups
@@ -441,7 +430,6 @@ struct Info {
     /// Native global accesses whose pointer is chosen at run time: every storage buffer descriptor
     /// is a candidate and its bound length (not an NVN size word) limits the range.
     bool native_global_bounds{};
->>>>>>> eglantine/nx2
     bool uses_atomic_image_u32{};
     bool uses_shadow_lod{};
     bool uses_rescaling_uniform{};
@@ -478,11 +466,9 @@ struct Info {
     /// and storage buffer words (see EvaluateHandleProgram), evaluated for each draw.
     std::vector<std::vector<u32>> handle_programs;
     ImageDescriptors image_descriptors;
-<<<<<<< HEAD
     TextureRemapArrays texture_remap_arrays;
     /// Bytes of the remap table the shader reads (0: none)
     u32 texture_remap_bytes{};
-=======
 
     /// True when the shader only runs correctly if a subgroup spans a whole guest warp.
     [[nodiscard]] bool UsesWarpOps() const noexcept {
@@ -492,7 +478,6 @@ struct Info {
     }
 
     bool operator==(const Info&) const = default;
->>>>>>> eglantine/nx2
 };
 
 template <typename Descriptors>

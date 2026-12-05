@@ -260,20 +260,12 @@ Id EmitStorageAtomicExchange32(EmitContext& ctx, const IR::Value& binding, const
 }
 
 Id EmitStorageAtomicCompareExchange32(EmitContext& ctx, const IR::Value& binding,
-<<<<<<< HEAD
-                                      const IR::Value& offset, Id compare, Id value) {
-=======
                                       const IR::Value& offset, Id comparator, Id value) {
->>>>>>> eglantine/nx2
     const Id pointer{StoragePointer(ctx, ctx.storage_types.U32, &StorageDefinitions::U32, binding,
                                     offset, sizeof(u32))};
     const auto [scope, semantics]{AtomicArgs(ctx)};
     return ctx.OpAtomicCompareExchange(ctx.U32[1], pointer, scope, semantics, semantics, value,
-<<<<<<< HEAD
-                                       compare);
-=======
                                        comparator);
->>>>>>> eglantine/nx2
 }
 
 Id EmitStorageAtomicIAdd64(EmitContext& ctx, const IR::Value& binding, const IR::Value& offset,
@@ -499,10 +491,6 @@ Id EmitGlobalAtomicCompareExchange32(EmitContext& ctx, const IR::Value& address,
     }
     return ctx.OpFunctionCall(ctx.U32[1], ctx.atomic_cas_global_func_u32, ctx.Def(address),
                               comparator, value);
-}
-
-Id EmitGlobalAtomicCompareExchange32(EmitContext&) {
-    throw NotImplementedException("SPIR-V Instruction");
 }
 
 Id EmitGlobalAtomicIAdd64(EmitContext&) {

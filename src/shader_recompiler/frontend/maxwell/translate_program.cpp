@@ -326,9 +326,6 @@ void LowerGeometryPassthrough(IR::Program& program, const HostTranslateInfo& hos
     program.geometry_passthrough_lowered = true;
 }
 
-<<<<<<< HEAD
-namespace {
-=======
 // The lines of a 32-element group in a mesh program's stage buffer: one per attribute an output
 // map enables, in attribute order (system values, then generics).
 void AddMeshLines(const ProgramHeader& sph, boost::container::static_vector<u32, 136>& lines) {
@@ -353,7 +350,7 @@ void AddMeshLines(const ProgramHeader& sph, boost::container::static_vector<u32,
     }
 }
 
->>>>>>> eglantine/nx2
+namespace {
 void TightenOutputVertices(IR::Program& program) {
     if (program.stage != Stage::Geometry || program.is_geometry_passthrough) {
         return;

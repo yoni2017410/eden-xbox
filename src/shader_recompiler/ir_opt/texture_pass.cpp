@@ -1088,7 +1088,6 @@ TextureInst MakeInst(Environment& env, IR::Block* block, IR::Inst& inst, const H
     if (IsBindless(inst)) {
         const std::optional<ConstBufferAddr> track_addr{TrackCached(inst.Arg(0), env, host_info, block)};
 
-<<<<<<< HEAD
         if (!track_addr) {
             const std::optional<IR::Attribute> varying{
                 env.ShaderStage() == Stage::Fragment && !IsStorageImageOpcode(IndexedInstruction(inst))
@@ -1110,16 +1109,8 @@ TextureInst MakeInst(Environment& env, IR::Block* block, IR::Inst& inst, const H
                     .block = block,
                 };
             }
-            std::string handle;
-            int budget{48};
-            DescribeHandle(inst.Arg(0), 8, budget, handle);
-            throw NotImplementedException(
-                "Failed to track bindless texture constant buffer ({}, handle {})",
-                IR::NameOf(inst.GetOpcode()), handle);
-        } else {
-=======
+        }
         if (track_addr) {
->>>>>>> eglantine/nx2
             addr = *track_addr;
         } else {
             // Read from a storage buffer (a handle table): computed for each draw.
@@ -1134,8 +1125,13 @@ TextureInst MakeInst(Environment& env, IR::Block* block, IR::Inst& inst, const H
                         return TryGetConstBuffer(candidate, env, host_info, block);
                     }, [&](IR::Value operand) { return ResolveConditionalPhi(operand, block); })};
                 if (!legacy) {
-                    throw NotImplementedException("Failed to track bindless texture constant buffer (stopped at {}, budget {})",
-                                                  g_handle_failure, budget);
+                    std::string handle;
+                    int describe_budget{48};
+                    DescribeHandle(inst.Arg(0), 8, describe_budget, handle);
+                    throw NotImplementedException(
+                        "Failed to track bindless texture constant buffer ({}, handle {}, stopped "
+                        "at {}, budget {})",
+                        IR::NameOf(inst.GetOpcode()), handle, g_handle_failure, budget);
                 }
                 return TextureInst{.cbuf = *legacy, .inst = &inst, .block = block};
             }
@@ -1219,13 +1215,9 @@ public:
                    desc.secondary_cbuf_offset == existing.secondary_cbuf_offset &&
                    desc.secondary_shift_left == existing.secondary_shift_left &&
                    desc.count == existing.count && desc.size_shift == existing.size_shift &&
-<<<<<<< HEAD
                    desc.has_secondary == existing.has_secondary && desc.mask == existing.mask &&
-                   desc.secondary_mask == existing.secondary_mask;
-=======
-                   desc.has_secondary == existing.has_secondary &&
+                   desc.secondary_mask == existing.secondary_mask &&
                    desc.handle_program == existing.handle_program;
->>>>>>> eglantine/nx2
         });
     }
 
@@ -1255,15 +1247,12 @@ public:
                    desc.secondary_cbuf_offset == existing.secondary_cbuf_offset &&
                    desc.secondary_shift_left == existing.secondary_shift_left &&
                    desc.count == existing.count && desc.size_shift == existing.size_shift &&
-<<<<<<< HEAD
                    desc.has_index_cbuf == existing.has_index_cbuf &&
                    desc.index_cbuf_index == existing.index_cbuf_index &&
                    desc.index_cbuf_offset == existing.index_cbuf_offset &&
                    desc.index_shift == existing.index_shift && desc.mask == existing.mask &&
-                   desc.secondary_mask == existing.secondary_mask;
-=======
+                   desc.secondary_mask == existing.secondary_mask &&
                    desc.handle_program == existing.handle_program;
->>>>>>> eglantine/nx2
         })};
         // TODO: Read this from TIC
         texture_descriptors[index].is_multisample |= desc.is_multisample;
@@ -1508,15 +1497,13 @@ void TexturePass(Environment& env, IR::Program& program, const HostTranslateInfo
     u32 last_cbuf_offset{};
     bool last_is_integer{false};
     const auto is_texture_pixel_format_integer{[&](const ConstBufferAddr& cbuf_addr) {
-<<<<<<< HEAD
         // The texture changes per primitive: the shader's own sampling decides, as floats.
         if (cbuf_addr.varying_handle) {
             return false;
-=======
+        }
         if (cbuf_addr.handle_program != ~0U) {
             // Every handle program is at cbuf 0 offset 0: the cache below can't tell them apart.
             return IsTexturePixelFormatIntegerCached(env, cbuf_addr);
->>>>>>> eglantine/nx2
         }
         if (has_last_is_integer && last_cbuf_index == cbuf_addr.index &&
             last_cbuf_offset == cbuf_addr.offset) {
@@ -1548,15 +1535,10 @@ void TexturePass(Environment& env, IR::Program& program, const HostTranslateInfo
         const auto& cbuf{texture_inst.cbuf};
         auto flags{inst->Flags<IR::TextureInstInfo>()};
         bool is_multisample{false};
-<<<<<<< HEAD
         // A handle known only per primitive has no bound type to read: the instruction's stands.
         const auto bound_type{[&] {
             return cbuf.varying_handle ? TextureType{flags.type} : ReadTextureTypeCached(env, cbuf);
         }};
-        switch (inst->GetOpcode()) {
-        case IR::Opcode::ImageQueryDimensions:
-            flags.type.Assign(bound_type());
-=======
         bool is_rect_sample{false};
         switch (inst->GetOpcode()) {
         case IR::Opcode::ImageQueryDimensions:
@@ -1564,23 +1546,16 @@ void TexturePass(Environment& env, IR::Program& program, const HostTranslateInfo
                 it != handle_program_types.end()) {
                 flags.type.Assign(it->second);
             } else {
-                flags.type.Assign(ReadTextureTypeCached(env, cbuf));
+                flags.type.Assign(bound_type());
             }
->>>>>>> eglantine/nx2
             inst->SetFlags(flags);
             break;
         case IR::Opcode::ImageSampleImplicitLod:
             if (flags.type != TextureType::Color2D) {
                 break;
             }
-<<<<<<< HEAD
-            if (bound_type() == TextureType::Color2DRect) {
-                PatchImageSampleImplicitLod(*texture_inst.block, *texture_inst.inst);
-            }
-=======
             // Normalized once the descriptor is known (below).
-            is_rect_sample = ReadTextureTypeCached(env, cbuf) == TextureType::Color2DRect;
->>>>>>> eglantine/nx2
+            is_rect_sample = bound_type() == TextureType::Color2DRect;
             break;
         case IR::Opcode::ImageFetch:
             if (flags.type == TextureType::Color2D || flags.type == TextureType::Color2DRect ||
@@ -1652,12 +1627,9 @@ void TexturePass(Environment& env, IR::Program& program, const HostTranslateInfo
                     .cbuf_offset = cbuf.offset,
                     .count = count,
                     .size_shift = size_shift,
-<<<<<<< HEAD
                     .raw_load = is_raw_load ? RawImageLoadOf(ReadTexturePixelFormatCached(env, cbuf))
                                             : RawImageLoad::None,
-=======
                     .handle_program = cbuf.handle_program,
->>>>>>> eglantine/nx2
                 });
             }
             break;
@@ -1677,12 +1649,9 @@ void TexturePass(Environment& env, IR::Program& program, const HostTranslateInfo
                     .secondary_shift_left = cbuf.secondary_shift_left,
                     .count = count,
                     .size_shift = size_shift,
-<<<<<<< HEAD
                     .mask = cbuf.mask,
                     .secondary_mask = cbuf.secondary_mask,
-=======
                     .handle_program = cbuf.handle_program,
->>>>>>> eglantine/nx2
                 });
             } else if (remap_textures && count > 1 && !cbuf.has_index_cbuf &&
                        !cbuf.varying_handle && !cbuf.has_secondary && cbuf.shift_left == 0 &&
@@ -1692,18 +1661,13 @@ void TexturePass(Environment& env, IR::Program& program, const HostTranslateInfo
                                                      size_shift, count, index))) {
                 flags.is_integer.Assign(program.info.texture_descriptors[index].is_integer ? 1 : 0);
             } else {
-<<<<<<< HEAD
                 // A uniform index is resolved when drawing, so a single descriptor is enough
                 count = cbuf.has_index_cbuf ? 1 : std::min(count, sampled_dynamic_cap);
-                const bool is_integer{is_texture_pixel_format_integer(cbuf)};
-=======
-                count = std::min(count, sampled_dynamic_cap);
                 // Depth-compare sampling returns a float in Vulkan, so its image must be float
                 // even when a garbage or unknown descriptor reads as an integer format.
                 static const bool depth_float_fix{Common::EnvGate("EGLANTINE_DEPTH_FLOAT_FIX")};
                 const bool is_integer{(!depth_float_fix || flags.is_depth == 0) &&
                                       is_texture_pixel_format_integer(cbuf)};
->>>>>>> eglantine/nx2
                 index = descriptors.Add(TextureDescriptor{
                     .type = flags.type,
                     .is_depth = flags.is_depth != 0,
@@ -1718,7 +1682,6 @@ void TexturePass(Environment& env, IR::Program& program, const HostTranslateInfo
                     .secondary_shift_left = cbuf.secondary_shift_left,
                     .count = count,
                     .size_shift = size_shift,
-<<<<<<< HEAD
                     .varying_handle = cbuf.varying_handle,
                     .has_index_cbuf = cbuf.has_index_cbuf,
                     .index_cbuf_index = cbuf.index_cbuf_index,
@@ -1726,9 +1689,7 @@ void TexturePass(Environment& env, IR::Program& program, const HostTranslateInfo
                     .index_shift = cbuf.index_shift,
                     .mask = cbuf.mask,
                     .secondary_mask = cbuf.secondary_mask,
-=======
                     .handle_program = cbuf.handle_program,
->>>>>>> eglantine/nx2
                 });
                 flags.is_integer.Assign(is_integer ? 1 : 0);
             }
