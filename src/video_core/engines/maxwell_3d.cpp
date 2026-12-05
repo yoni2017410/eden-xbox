@@ -8,22 +8,15 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
-<<<<<<< HEAD
-=======
 #include <array>
 #include <bitset>
->>>>>>> eglantine/nx2
 #include <atomic>
 #include <cstring>
 #include <limits>
 #include <optional>
-<<<<<<< HEAD
 #include <span>
 #include <string>
 #include <fmt/format.h>
-=======
-#include <string>
->>>>>>> eglantine/nx2
 #include "common/assert.h"
 #include "common/bit_util.h"
 #include "common/logging.h"
@@ -36,17 +29,13 @@
 #include "video_core/engines/maxwell_3d.h"
 #include "video_core/nx2.h"
 #include "video_core/gpu.h"
-<<<<<<< HEAD
-#include "video_core/host1x/syncpoint_manager.h"
-#include "video_core/memory_manager.h"
-#include "video_core/perf_counters.h"
-=======
 #include "video_core/gpu_split.h"
+#include "video_core/host1x/syncpoint_manager.h"
 #include "video_core/memory_manager.h"
 #include "video_core/nx2.h"
 #include "video_core/nx2_perf.h"
 #include "video_core/nx2_profile.h"
->>>>>>> eglantine/nx2
+#include "video_core/perf_counters.h"
 #include "video_core/rasterizer_interface.h"
 #include "video_core/textures/texture.h"
 #include "video_core/macro_dma_forward.h"
@@ -248,15 +237,6 @@ void Maxwell3D::ProcessMacro(Core::System& system, u32 method, const u32* base_s
         executing_macro = method;
     }
 
-<<<<<<< HEAD
-    if (amount == 1) {
-        // The usual call, one argument at a time: the range insert costs several times this.
-        macro_params.push_back(*base_start);
-    } else {
-        macro_params.insert(macro_params.end(), base_start, base_start + amount);
-    }
-=======
->>>>>>> eglantine/nx2
     macro_segments.emplace_back(current_dma_segment, amount);
     current_macro_dirty |= current_dirty;
     current_dirty = false;
@@ -417,20 +397,17 @@ void Maxwell3D::StoreRegisterRun(Core::System& system, u32 method, const u32* wo
 }
 
 void Maxwell3D::ProcessDirtyRegisters(u32 method, u32 argument) {
-<<<<<<< HEAD
-    if (regs.reg_array[method] == argument) {
-        VideoCore::Perf::AddDetailed(VideoCore::Perf::Counter::MaxwellDirtyUnchanged, 1);
-        return;
-    }
-    VideoCore::Perf::AddDetailed(VideoCore::Perf::Counter::MaxwellDirtyChanged, 1);
-=======
     // The instances after the first are drawn together once their loop ends, and they must see
     // the state they were begun with: NVN's draw macros reset the base instance (and its copy in
     // c[0][0x644]) right after the loop, before the macro returns.
     if (draw_manager.HasDeferredDraw() && !DrawManager::IsInstanceLoopMethod(method)) [[unlikely]] {
         draw_manager.DrawDeferred(*this, true);
     }
->>>>>>> eglantine/nx2
+    if (regs.reg_array[method] == argument) {
+        VideoCore::Perf::AddDetailed(VideoCore::Perf::Counter::MaxwellDirtyUnchanged, 1);
+        return;
+    }
+    VideoCore::Perf::AddDetailed(VideoCore::Perf::Counter::MaxwellDirtyChanged, 1);
     regs.reg_array[method] = argument;
     for (auto const& table : dirty.tables)
         dirty.flags[table[method]] = true;
@@ -534,20 +511,16 @@ void Maxwell3D::CallMacroMethod(Core::System& system, u32 method, std::span<cons
         ((method - MacroRegistersStart) >> 1) % static_cast<u32>(GetNativeMacroPositions().size());
 
     // Execute the current macro.
-<<<<<<< HEAD
     const u64 dropped_uploads = upload_state.DroppedUploads();
-    macro_engine.Execute(system, *this, macro_positions[entry], parameters);
+    GetNativeMacroEngine().Execute(system, *this, GetNativeMacroPositions()[entry], parameters);
     if (upload_state.DroppedUploads() != dropped_uploads && dropped_uploads < 16) [[unlikely]] {
         std::string arguments;
         for (const u32 parameter : std::span{parameters}.first((std::min)(parameters.size(), size_t{16}))) {
             arguments += fmt::format(" {:#x}", parameter);
         }
         LOG_WARNING(Render, "Macro {:#x} at {:#x} dropped an upload, {} arguments:{}", method,
-                    macro_positions[entry], parameters.size(), arguments);
+                    GetNativeMacroPositions()[entry], parameters.size(), arguments);
     }
-=======
-    GetNativeMacroEngine().Execute(system, *this, GetNativeMacroPositions()[entry], parameters);
->>>>>>> eglantine/nx2
     draw_manager.DrawDeferred(*this);
 }
 

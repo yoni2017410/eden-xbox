@@ -48,18 +48,12 @@ void MaxwellDMA::ConsumeSinkImpl(Core::System& system) {
 }
 
 void MaxwellDMA::CallMethod(Core::System& system, u32 method, u32 method_argument, bool is_last_call) {
-<<<<<<< HEAD
-    if (method >= NUM_REGS) [[unlikely]] {
-        VideoCommon::GeoHunt::CommandGarbage("maxwell-dma", method, method_argument);
-    }
-    ASSERT_MSG(method < NUM_REGS, "Invalid MaxwellDMA register");
-=======
     if (method >= NUM_REGS) {
         // Ampere copy (Switch 2) can use methods past this register file; don't write past it.
+        VideoCommon::GeoHunt::CommandGarbage("maxwell-dma", method, method_argument);
         LOG_DEBUG(HW_GPU, "Ignoring MaxwellDMA method {:#x} past the register file", method);
         return;
     }
->>>>>>> eglantine/nx2
 
     regs.reg_array[method] = method_argument;
 
@@ -344,11 +338,7 @@ void MaxwellDMA::CopyPitchToBlockLinear() {
     //  If the input is linear and the output is tiled, swizzle the input and copy it over.
     SwizzleSubrect(tmp_write_buffer, tmp_read_buffer, bytes_per_pixel, width, height, depth,
                    x_offset, dst_params.origin.y, x_elements, regs.line_count, block_height,
-<<<<<<< HEAD
-                   block_depth, regs.pitch_in, dst_params.layer);
-=======
-                   block_depth, regs.pitch_in, memory_manager.UsesNativeTiling());
->>>>>>> eglantine/nx2
+                   block_depth, regs.pitch_in, memory_manager.UsesNativeTiling(), dst_params.layer);
 }
 
 void MaxwellDMA::CopyBlockLinearToBlockLinear() {
@@ -403,19 +393,12 @@ void MaxwellDMA::CopyBlockLinearToBlockLinear() {
 
     UnswizzleSubrect(intermediate_buffer, tmp_read_buffer, bytes_per_pixel, src_width, src.height,
                      src.depth, src_x_offset, src.origin.y, x_elements, regs.line_count,
-<<<<<<< HEAD
-                     src_block_height, src.block_size.depth, pitch);
+                     src_block_height, src.block_size.depth, pitch,
+                     memory_manager.UsesNativeTiling());
 
     SwizzleSubrect(tmp_write_buffer, intermediate_buffer, bytes_per_pixel, dst_width, dst.height,
                    dst.depth, dst_x_offset, dst.origin.y, x_elements, regs.line_count,
-                   dst_block_height, dst.block_size.depth, pitch);
-=======
-                     src.block_size.height, src.block_size.depth, pitch, memory_manager.UsesNativeTiling());
-
-    SwizzleSubrect(tmp_write_buffer, intermediate_buffer, bytes_per_pixel, dst_width, dst.height,
-                   dst.depth, dst_x_offset, dst.origin.y, x_elements, regs.line_count,
-                   dst.block_size.height, dst.block_size.depth, pitch, memory_manager.UsesNativeTiling());
->>>>>>> eglantine/nx2
+                   dst_block_height, dst.block_size.depth, pitch, memory_manager.UsesNativeTiling());
 }
 
 void MaxwellDMA::ReleaseSemaphore() {

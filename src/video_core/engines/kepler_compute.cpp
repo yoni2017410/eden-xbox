@@ -24,9 +24,7 @@
 #include "common/settings.h"
 #include "shader_recompiler/exception.h"
 #include "core/core.h"
-<<<<<<< HEAD
 #include "video_core/geometry_hunt.h"
-=======
 #include "video_core/gpu_split.h"
 #include "video_core/nx2_debug_control.h"
 #include "video_core/nx2_diag.h"
@@ -35,7 +33,6 @@
 #include "video_core/nx2.h"
 #include "video_core/engines/fermi_2d.h"
 #include "video_core/texture_cache/texture_cache_base.h"
->>>>>>> eglantine/nx2
 #include "video_core/engines/kepler_compute.h"
 #include "video_core/engines/native_upscale.h"
 #include "video_core/engines/maxwell_3d.h"
@@ -491,12 +488,6 @@ bool KeplerCompute::ProcessNativeMethod(Core::System& system, u32 method, u32 ar
 }
 
 void KeplerCompute::CallMethod(Core::System& system, u32 method, u32 method_argument, bool is_last_call) {
-<<<<<<< HEAD
-    if (method >= Regs::NUM_REGS) [[unlikely]] {
-        VideoCommon::GeoHunt::CommandGarbage("kepler-compute", method, method_argument);
-    }
-    ASSERT_MSG(method < Regs::NUM_REGS, "Invalid KeplerCompute register, increase the size of the Regs structure");
-=======
     if (front_macros && !VideoCommon::GpuSplit::OnBackThread()) [[unlikely]] {
         ReleaseFront();
     }
@@ -514,10 +505,10 @@ void KeplerCompute::CallMethod(Core::System& system, u32 method, u32 method_argu
         if (ProcessNativeMethod(system, method, method_argument, is_last_call)) return;
     }
     if (method >= Regs::NUM_REGS) {
+        VideoCommon::GeoHunt::CommandGarbage("kepler-compute", method, method_argument);
         LOG_ERROR(HW_GPU, "Compute register out of range: {:#x}", method);
         return;
     }
->>>>>>> eglantine/nx2
 
     regs.reg_array[method] = method_argument;
 

@@ -39,17 +39,14 @@ class System;
 
 namespace Tegra {
 class MemoryManager;
-<<<<<<< HEAD
 namespace Control {
 struct ChannelState;
 }
-=======
 struct Nx2DrawPrograms;
 }
 
 namespace VideoCommon {
 class GpuSplit;
->>>>>>> eglantine/nx2
 }
 
 namespace VideoCore {
@@ -3218,7 +3215,6 @@ public:
     /// Write multiple values to the register identified by method.
     void CallMultiMethod(Core::System& system, u32 method, const u32* base_start, u32 amount, u32 methods_pending) override;
 
-<<<<<<< HEAD
     /// False while a macro runs: its argument writes take the word-by-word path.
     [[nodiscard]] bool CanStoreConstBufferRun() const noexcept;
 
@@ -3231,7 +3227,6 @@ public:
     /// already in the sink are applied first, and shadow_ram_control only changes through an
     /// executable method, which consumes the sink before it runs.
     void StoreRegisterRun(Core::System& system, u32 method, const u32* words, u32 amount);
-=======
     /// GpuSplit's back (fast_maxwell3d): CallMethod for each of up to 64 single writes to the
     /// constant buffer data registers, uploaded in one memory write within a device page.
     void CallConstBufferWords(Core::System& system, const u32* methods, const u32* arguments,
@@ -3266,7 +3261,6 @@ public:
     /// programs.
     [[nodiscard]] static bool Nx2DrawProgramsOf(const Regs& regs, bool native, u64 memory_id,
                                                 u64 map_serial, Tegra::Nx2DrawPrograms& out);
->>>>>>> eglantine/nx2
 
     bool ShouldExecute() const {
         return execute_on;
