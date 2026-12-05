@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: Copyright 2026 Eglantine Emulator Project
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 // SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -30,6 +33,8 @@ struct DescriptorBankInfo {
     u32 image_buffers{};   ///< Number of image buffer descriptors
     u32 textures{};        ///< Number of texture descriptors
     u32 images{};          ///< Number of image descriptors
+    u32 sampled_images{};  ///< Number of sampled image descriptors (without a sampler)
+    u32 samplers{};        ///< Number of sampler descriptors
     s32 score{};           ///< Number of descriptors in total
 };
 

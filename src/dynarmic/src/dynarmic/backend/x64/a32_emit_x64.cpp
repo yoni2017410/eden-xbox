@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: Copyright 2026 Eglantine Emulator Project
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 // SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -1170,7 +1173,11 @@ bool EmitTerminalImpl(A32EmitX64& e, IR::Term::LinkBlock terminal, IR::LocationD
     } else {
         if (e.conf.enable_cycle_counting) {
             e.code.cmp(qword[rsp + ABI_SHADOW_SPACE + offsetof(StackLayout, cycles_remaining)], 0);
+<<<<<<< HEAD
             e.AddPatchSite(terminal.next, EmitX64::PatchKind::Jg);
+=======
+            e.AddPatchLocation(terminal.next, EmitX64::PatchKind::Jg);
+>>>>>>> eglantine/nx2
             if (const auto next_bb = e.GetBasicBlock(terminal.next)) {
                 e.EmitPatchJg(terminal.next, next_bb->entrypoint);
             } else {
@@ -1178,7 +1185,11 @@ bool EmitTerminalImpl(A32EmitX64& e, IR::Term::LinkBlock terminal, IR::LocationD
             }
         } else {
             e.code.cmp(dword[e.code.ABI_JIT_PTR + offsetof(A32JitState, halt_reason)], 0);
+<<<<<<< HEAD
             e.AddPatchSite(terminal.next, EmitX64::PatchKind::Jz);
+=======
+            e.AddPatchLocation(terminal.next, EmitX64::PatchKind::Jz);
+>>>>>>> eglantine/nx2
             if (const auto next_bb = e.GetBasicBlock(terminal.next)) {
                 e.EmitPatchJz(terminal.next, next_bb->entrypoint);
             } else {
@@ -1198,7 +1209,11 @@ bool EmitTerminalImpl(A32EmitX64& e, IR::Term::LinkBlockFast terminal, IR::Locat
         e.code.mov(MJitStateReg(A32::Reg::PC), A32::LocationDescriptor{terminal.next}.PC());
         e.code.ReturnFromRunCode();
     } else {
+<<<<<<< HEAD
         e.AddPatchSite(terminal.next, EmitX64::PatchKind::Jmp);
+=======
+        e.AddPatchLocation(terminal.next, EmitX64::PatchKind::Jmp);
+>>>>>>> eglantine/nx2
         if (const auto next_bb = e.GetBasicBlock(terminal.next)) {
             e.EmitPatchJmp(terminal.next, next_bb->entrypoint);
         } else {

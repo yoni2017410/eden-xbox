@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: Copyright 2026 Eglantine Emulator Project
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 // SPDX-FileCopyrightText: Copyright 2025 Eden Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -37,6 +40,9 @@ class MemoryManager;
 }
 
 namespace Core::Memory {
+
+/// Counts unmapped reads on this host thread since the CPU callbacks last checked (debug aid).
+u32& UnmappedReadFlag();
 
 /**
  * Page size used by the ARM architecture. This is the smallest granularity with which memory can
@@ -489,10 +495,17 @@ public:
     void RasterizerMarkRegionCached(Common::ProcessAddress vaddr, u64 size, bool cached);
 
     /**
+<<<<<<< HEAD
      * jit_read_table: the GPU may have written the memory backing this range, so guest loads
      * from it take the memory callbacks again (Common::PageTable::SetJitReadTable).
      */
     void RasterizerMarkRegionGpuWritten(Common::ProcessAddress vaddr, u64 size);
+=======
+     * Makes the next guest read of each rasterizer cached page in the range take the slow path
+     * (fastmem only), so that the read reaches the GPU's reactive flush once.
+     */
+    void RasterizerArmReadTraps(Common::ProcessAddress vaddr, u64 size);
+>>>>>>> eglantine/nx2
 
     /**
      * Marks each page within the specified address range as debug or non-debug.

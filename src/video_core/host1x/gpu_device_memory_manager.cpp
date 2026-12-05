@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: Copyright 2026 Eglantine Emulator Project
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 // SPDX-FileCopyrightText: 2023 yuzu Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
@@ -14,6 +17,7 @@ struct MaxwellDeviceMethods {
         interface->RasterizerMarkRegionCached(address, size, caching);
     }
 
+<<<<<<< HEAD
     /// jit_read_table: whether the GPU may have written device memory.
     static inline bool IsGpuWritten(DAddr address, size_t size) {
         return VideoCommon::GpuWrittenPages::AnyMarked(address, size);
@@ -27,6 +31,11 @@ struct MaxwellDeviceMethods {
     /// Diagnostic (geo_hunt): whether the CPU page is marked rasterizer cached.
     static inline bool IsRegionCaching(Core::Memory::Memory* interface, VAddr address) {
         return interface->IsRasterizerCachedPage(address);
+=======
+    static inline void MarkRegionReadTrap(Core::Memory::Memory* interface, VAddr address,
+                                          size_t size) {
+        interface->RasterizerArmReadTraps(address, size);
+>>>>>>> eglantine/nx2
     }
 };
 

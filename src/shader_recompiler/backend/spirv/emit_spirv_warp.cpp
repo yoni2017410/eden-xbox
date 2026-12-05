@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: Copyright 2026 Eglantine Emulator Project
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 // SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -14,7 +17,7 @@ Id SubgroupScope(EmitContext& ctx) {
 }
 
 bool StageSupportsSubgroups(EmitContext& ctx) {
-    return ctx.profile.SupportsSubgroupStage(ctx.stage);
+    return ctx.SupportsSubgroups();
 }
 
 Id GetThreadId(EmitContext& ctx) {
@@ -129,6 +132,7 @@ Id GuestLane(EmitContext& ctx, Id index) {
     return ctx.OpBitwiseAnd(ctx.U32[1], index, ctx.Const(31U));
 }
 
+<<<<<<< HEAD
 // wanted: lanes that need the result (the others may skip their pass of the wave-uniform
 // shuffle); an invalid id means every lane.
 Id ShuffleAbsolute(EmitContext& ctx, Id value, Id src_thread_id, Id wanted = Id{}) {
@@ -139,6 +143,15 @@ Id ShuffleAbsolute(EmitContext& ctx, Id value, Id src_thread_id, Id wanted = Id{
                                   want);
     }
     if (!ctx.profile.has_broken_spirv_subgroup_shuffle) {
+=======
+bool UseShuffleFallback(EmitContext& ctx) {
+    return ctx.profile.has_broken_spirv_subgroup_shuffle ||
+           (ctx.profile.has_broken_spirv_fragment_shuffle && ctx.stage == Stage::Fragment);
+}
+
+Id ShuffleAbsolute(EmitContext& ctx, Id value, Id src_thread_id) {
+    if (!UseShuffleFallback(ctx)) {
+>>>>>>> eglantine/nx2
         return ctx.OpGroupNonUniformShuffle(ctx.U32[1], SubgroupScope(ctx), value, src_thread_id);
     }
     Id result{ctx.u32_zero_value};
@@ -152,7 +165,7 @@ Id ShuffleAbsolute(EmitContext& ctx, Id value, Id src_thread_id, Id wanted = Id{
 }
 
 Id ShuffleRelative(EmitContext& ctx, Id value, Id delta, Id src_thread_id, spv::Op op) {
-    if (!ctx.profile.support_shuffle_relative) {
+    if (!ctx.profile.support_shuffle_relative || UseShuffleFallback(ctx)) {
         return ShuffleAbsolute(ctx, value, HostThreadId(ctx, src_thread_id));
     }
     const Id result{ctx.OpGroupNonUniformShuffleXor(ctx.U32[1], SubgroupScope(ctx), value, delta)};

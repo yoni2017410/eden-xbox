@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: Copyright 2026 Eglantine Emulator Project
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 // SPDX-FileCopyrightText: Copyright 2025 Eden Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -259,6 +262,9 @@ private:
     std::array<s16, MaxChannels> last_frame{};
     /// Widened samples of a buffer with fewer channels than the device; grows once, then reused.
     std::vector<s16> upmix_scratch;
+    /// EDEN_NX2_AUDIO_LEVEL meter state.
+    s32 level_peak{};
+    u64 level_frames{};
     /// Number of buffers waiting to be played
     std::atomic<u32> queued_buffers{};
     /// Buffers ever appended (see GetAppendedBufferCount)

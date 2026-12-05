@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: Copyright 2026 Eglantine Emulator Project
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 // SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -110,8 +113,18 @@ private:
 struct Fiber::FiberImpl {
     FiberImpl() {}
 
+<<<<<<< HEAD
     /// None for a thread's own fiber, which runs on the thread's stack.
     std::unique_ptr<FiberStack> stack;
+=======
+    u32 canary_1 = CANARY_VALUE;
+    // Left uninitialized: the host gives a stack's pages memory only as they are used. Zero-filled
+    // std::arrays (and a second stack nothing switched to) made every fiber, one per guest thread,
+    // hold 4 MiB: ~750 MiB for title 1's ~190 threads.
+    std::unique_ptr<u8[]> stack;
+    u32 canary_2 = CANARY_VALUE;
+
+>>>>>>> eglantine/nx2
     boost::context::detail::fcontext_t context{};
 
     std::mutex guard;
@@ -119,6 +132,10 @@ struct Fiber::FiberImpl {
     std::function<void()> rewind_point;
     std::shared_ptr<Fiber> previous_fiber;
 
+<<<<<<< HEAD
+=======
+    u8* stack_limit = nullptr;
+>>>>>>> eglantine/nx2
     bool is_thread_fiber = false;
     bool released = false;
 };
@@ -129,8 +146,15 @@ void Fiber::SetRewindPoint(std::function<void()>&& rewind_func) {
 
 Fiber::Fiber(std::function<void()>&& entry_point_func) : impl{std::make_unique<FiberImpl>()} {
     impl->entry_point = std::move(entry_point_func);
+<<<<<<< HEAD
     impl->stack = std::make_unique<FiberStack>(DEFAULT_STACK_SIZE);
     impl->context = boost::context::detail::make_fcontext(impl->stack->Top(), DEFAULT_STACK_SIZE, [](boost::context::detail::transfer_t transfer) -> void {
+=======
+    impl->stack.reset(new u8[DEFAULT_STACK_SIZE]);
+    impl->stack_limit = impl->stack.get();
+    u8* stack_base = impl->stack_limit + DEFAULT_STACK_SIZE;
+    impl->context = boost::context::detail::make_fcontext(stack_base, DEFAULT_STACK_SIZE, [](boost::context::detail::transfer_t transfer) -> void {
+>>>>>>> eglantine/nx2
         auto* fiber = static_cast<Fiber*>(transfer.data);
         ASSERT(fiber && fiber->impl && fiber->impl->previous_fiber && fiber->impl->previous_fiber->impl);
         fiber->impl->previous_fiber->impl->context = transfer.fctx;

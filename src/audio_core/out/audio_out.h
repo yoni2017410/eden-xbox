@@ -1,8 +1,12 @@
+// SPDX-FileCopyrightText: Copyright 2026 Eglantine Emulator Project
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 // SPDX-FileCopyrightText: Copyright 2022 yuzu Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #pragma once
 
+#include <memory>
 #include <mutex>
 
 #include "audio_core/out/audio_out_system.h"
@@ -134,6 +138,8 @@ public:
     u64 GetPlayedSampleCount() const;
 
 private:
+    /// Keeps the manager alive until this audio out is gone (declared first, destroyed last).
+    std::shared_ptr<Manager> manager_keep_alive;
     /// The AudioOut::Manager this audio out is registered with
     Manager& manager;
     /// Manager's mutex

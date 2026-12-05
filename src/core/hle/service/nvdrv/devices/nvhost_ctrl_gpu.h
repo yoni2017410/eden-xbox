@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: Copyright 2026 Eglantine Emulator Project
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 // SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -214,6 +217,11 @@ private:
     EventInterface& events_interface;
 
     // Events
+    NvResult Nx2GetEngineInfo(std::span<const u8> input, std::span<u8> output,
+                              std::span<u8> inline_output);
+
+    // Set once a caller asked for the Switch 2 characteristics layout.
+    bool nx2_caller{};
     Kernel::KEvent* error_notifier_event;
     Kernel::KEvent* unknown_event;
 

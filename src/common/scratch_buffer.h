@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: Copyright 2026 Eglantine Emulator Project
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 // SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -120,6 +123,13 @@ public:
 
     [[nodiscard]] size_type capacity() const noexcept {
         return buffer_capacity;
+    }
+
+    /// Frees the buffer; the next resize allocates it again.
+    void release() noexcept {
+        buffer.reset();
+        buffer_capacity = 0;
+        last_requested_size = 0;
     }
 
     void swap(ScratchBuffer& other) noexcept {

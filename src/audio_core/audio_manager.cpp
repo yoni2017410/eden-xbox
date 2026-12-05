@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: Copyright 2026 Eglantine Emulator Project
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 // SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -70,6 +73,12 @@ Result AudioManager::SetInManager(BufferEventFunc buffer_func) {
         return ResultSuccess;
     }
     return Service::Audio::ResultOperationFailed;
+}
+
+void AudioManager::ClearManager(const Event::Type type) {
+    // The manager thread holds the event lock whenever it runs a callback.
+    std::scoped_lock l{lock, events.GetAudioEventLock()};
+    buffer_events[events.GetManagerIndex(type)] = nullptr;
 }
 
 void AudioManager::SetEvent(const Event::Type type, const bool signalled) {

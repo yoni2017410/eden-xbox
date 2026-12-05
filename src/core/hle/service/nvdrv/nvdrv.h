@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: Copyright 2026 Eglantine Emulator Project
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 // SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -110,6 +113,8 @@ private:
     friend class EventInterface;
 
     /// Manages syncpoints on the host
+    /// Builds a logged stub for nvgpu device nodes only Switch 2 drivers use.
+    std::function<std::shared_ptr<Devices::nvdevice>(DeviceFD, const std::string&)> nx2_stub_builder;
     NvCore::Container container;
 
     /// Id to use for the next open file descriptor.

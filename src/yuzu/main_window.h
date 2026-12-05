@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: Copyright 2026 Eglantine Emulator Project
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 // SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -8,9 +11,13 @@
 
 #include <memory>
 #include <optional>
+#include <set>
 
 #include <filesystem>
+#include <QElapsedTimer>
+#include <QFutureWatcher>
 #include <QMainWindow>
+#include <QPointer>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QTimer>
@@ -19,6 +26,7 @@
 
 #include "common/common_types.h"
 #include "common/settings_enums.h"
+#include "core/file_sys/nup_writer.h"
 #include "frontend_common/content_manager.h"
 #include "input_common/drivers/tas_input.h"
 #include "qt_common/config/qt_config.h"
@@ -37,7 +45,7 @@
 #ifdef ENABLE_UPDATE_CHECKER
 #include <QFuture>
 #include <QFutureWatcher>
-#include "common/net/net.h"
+#include "frontend_common/update_checker.h"
 #endif
 
 class QtConfig;
@@ -52,6 +60,8 @@ class QLabel;
 class MultiplayerState;
 class QPushButton;
 class QProgressDialog;
+class NupProgressDialog;
+class ShaderWarmDialog;
 class QSlider;
 class QHBoxLayout;
 class WaitTreeWidget;
@@ -159,8 +169,16 @@ private:
     constexpr static int MaxMultiplier = 8;
 };
 
+class QAction;
+class QMenu;
+class QtMcpHost;
+namespace Mcp {
+class Server;
+}
+
 class MainWindow : public QMainWindow {
     Q_OBJECT
+    friend class QtMcpHost; // drives boot/pause/stop/game list for the MCP server
 
     /// Max number of recently loaded items to keep track of
     static const int max_recent_files_item = 10;
@@ -272,9 +290,11 @@ private:
 
     bool LoadROM(const QString& filename, Service::AM::FrontendAppletParameters params);
     void BootGame(const QString& filename, Service::AM::FrontendAppletParameters params,
-                  StartGameType with_config = StartGameType::Normal);
+                  StartGameType with_config = StartGameType::Normal,
+                  bool allow_recommended_settings_prompt = true);
     void BootGameFromList(const QString& filename, StartGameType with_config);
     void ShutdownGame();
+    void TerminateEmulationThread();
 
     void SetDiscordEnabled(bool state);
     void LoadAmiibo(const QString& filename);
@@ -352,6 +372,11 @@ private slots:
     void OnGameListSetPlayTime(u64 program_id);
     void OnGameListDumpRomFS(u64 program_id, const std::string& game_path, DumpRomFSTarget target);
     void OnGameListVerifyIntegrity(const std::string& game_path);
+    void OnGameListConvertToNup(const std::string& game_path);
+    void OnGameListPrepareShaderWarm(u64 program_id, const std::string& game_path);
+    void OnGameListDeleteShaderWarm(u64 program_id);
+    void OnGameListExtractNup(const std::string& game_path);
+    void OnGameListEditNupMetadata(const std::string& game_path);
     void OnGameListCopyTID(u64 program_id);
     void OnGameListCreateShortcut(u64 program_id, const std::string& game_path,
                                   const QtCommon::Game::ShortcutTarget target);
@@ -366,6 +391,7 @@ private slots:
     void OnMenuInstallToNAND();
     void OnMenuRecentFile();
     void OnConfigure();
+    void OnConfigureProfiles();
     void OnConfigureTas();
     void OnDecreaseVolume();
     void OnIncreaseVolume();
@@ -421,7 +447,8 @@ private slots:
     void OnCreateHomeMenuDesktopShortcut();
     void OnCreateHomeMenuApplicationMenuShortcut();
     void OnCaptureScreenshot();
-    void OnCheckFirmwareDecryption();
+    /// Checks for decryption keys; `prompt` asks to install them when they are missing.
+    void OnCheckFirmwareDecryption(bool prompt = true);
 #ifdef __unix__
     void OnCheckGraphicsBackend();
 #endif
@@ -431,12 +458,15 @@ private slots:
     void OnShutdownBeginDialog();
     void OnEmulationStopped();
     void OnEmulationStopTimeExpired();
+    void OnEmulationStopTimeout();
 
 #ifdef ENABLE_UPDATE_CHECKER
     void OnEmulatorUpdateAvailable();
+    void OnCheckForUpdates();
 #endif
 
 private:
+    void OpenConfigureDialog(bool select_profiles);
     void RemovePlayTimeData(u64 program_id);
     bool SelectRomFSDumpTarget(const FileSys::ContentProvider&, u64 program_id,
                                u64* selected_title_id, u8* selected_content_record_type);
@@ -490,16 +520,24 @@ private:
     std::shared_ptr<InputCommon::InputSubsystem> input_subsystem;
 
 #ifdef ENABLE_UPDATE_CHECKER
-    QFuture<std::optional<Common::Net::Release>> update_future;
-    QFutureWatcher<std::optional<Common::Net::Release>> update_watcher;
+    void CheckForUpdates(bool manual);
+
+    QFuture<UpdateChecker::CheckResult> update_future;
+    QFutureWatcher<UpdateChecker::CheckResult> update_watcher;
+    UpdateChecker::Channel update_check_channel{UpdateChecker::Channel::Stable};
+    bool update_check_running{};
+    // Set when the user asked for the check, so the result is always reported
+    bool update_check_manual{};
 #endif
 
     MultiplayerState* multiplayer_state = nullptr;
+    std::set<u64> asked_recommended_settings;
 
     GRenderWindow* render_window = nullptr;
     GameList* game_list = nullptr;
     LoadingScreen* loading_screen = nullptr;
     QTimer shutdown_timer;
+    QTimer emu_terminate_timer;
     OverlayDialog* shutdown_dialog{};
     PerformanceOverlay* perf_overlay = nullptr;
 #ifdef HAS_RESHADE
@@ -539,6 +577,51 @@ private:
 
     // Whether emulation is currently running in yuzu.
     bool emulation_running = false;
+    bool boot_in_progress = false;
+    bool close_pending = false;
+
+    /// Starts the built-in MCP server if enabled by setting or command line (no-op without it).
+    void MaybeStartMcpServer(bool cli_enable, std::optional<u16> cli_port, bool cli_allow_writes);
+#ifdef YUZU_ENABLE_MCP
+    /// Creates the host (once) and starts a server from the settings and command line. On failure
+    /// keeps the error for the menu and status bar. No-op if running or still stopping.
+    void StartMcpServer();
+    /// Destroys the server on a helper thread while pumping GUI events, since in-flight requests
+    /// may be waiting on this thread. Blocks until it is gone.
+    void StopMcpServer();
+    /// After the settings dialog: starts or stops the server, restarts it when the port or token
+    /// changed, and applies Allow Writes. Settings changed there win over the command line.
+    void ApplyMcpSettings(bool old_enabled, u16 old_port, const std::string& old_token,
+                          bool old_writes);
+    /// Adds Tools > MCP Server (enable, writes, routes, dashboard and copy actions). Runs once.
+    void SetupMcpMenu();
+    /// Syncs the menu checkboxes and status text with the server state, without firing toggles.
+    void UpdateMcpMenu();
+    /// Status-bar indicator: server state, agent in control, last tool, recording, route progress.
+    void UpdateMcpStatusLabel();
+    /// Tools > MCP Server > Routes: record, run, delete the running game's routes.
+    void PopulateMcpRoutesMenu();
+
+    QMenu* mcp_routes_menu = nullptr;
+
+    QLabel* mcp_status_label = nullptr;
+    /// Refreshes mcp_status_label every second.
+    QTimer mcp_status_timer;
+    /// Kept across server restarts; must outlive mcp_server.
+    std::unique_ptr<QtMcpHost> mcp_host;
+    std::unique_ptr<Mcp::Server> mcp_server;
+    bool mcp_stopping = false; ///< StopMcpServer is waiting for the old server to finish
+    /// --mcp-port, which overrides the mcp_port setting.
+    std::optional<u16> mcp_cli_port;
+    /// --mcp-allow-writes; cleared once the user toggles Allow Writes in the menu.
+    bool mcp_cli_allow_writes = false;
+    /// Why the last start failed; empty after a successful start.
+    std::string mcp_last_error;
+    QMenu* mcp_menu = nullptr;
+    QAction* mcp_status_action = nullptr;
+    QAction* mcp_enable_action = nullptr;
+    QAction* mcp_writes_action = nullptr;
+#endif
     // The path to the game currently running
     QString current_game_path;
     // Whether a user was set on the command line (skips UserSelector if it's forced to show up)
@@ -546,6 +629,9 @@ private:
 
     bool auto_paused = false;
     bool auto_muted = false;
+#ifdef __APPLE__
+    u32 sleep_assertion_id = 0;
+#endif
     QTimer mouse_hide_timer;
     QTimer update_input_timer;
 
@@ -567,6 +653,12 @@ private:
 
     // Install progress dialog
     QProgressDialog* install_progress = nullptr;
+    NupProgressDialog* nup_progress = nullptr;
+    QFutureWatcher<FileSys::Nup::PackResult> nup_watcher;
+    std::shared_ptr<std::atomic_bool> nup_cancel;
+    bool nup_running{};
+    QPointer<ShaderWarmDialog> shader_warm_dialog;
+    std::string nup_source_path;
 
     // Last game booted, used for multi-process apps
     QString last_filename_booted;

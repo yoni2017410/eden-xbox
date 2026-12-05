@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: Copyright 2026 Eglantine Emulator Project
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 // SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -8,8 +11,10 @@
 
 #include <atomic>
 #include <deque>
+#include <filesystem>
 #include <memory>
 #include <string>
+#include <vector>
 
 #include <QList>
 #include <QObject>
@@ -28,6 +33,7 @@ class System;
 class GameListDir;
 class GameListModel;
 class QStandardItem;
+enum class GameListItemType;
 
 namespace FileSys {
 class NCA;
@@ -52,6 +58,9 @@ public:
     /// Starts the processing of directory tree information.
     void run() override;
 
+    /// Requests the worker to stop and blocks until processing has finished.
+    void Stop();
+
 public:
     /**
      * Synchronously processes any events queued by the worker.
@@ -70,14 +79,14 @@ private:
     void RecordEvent(F&& func);
 
 private:
-    void AddTitlesToGameList(GameListDir* parent_dir);
+    void AddTitlesToGameList(GameListDir* parent_dir, GameListItemType parent_type);
 
     enum class ScanTarget {
         FillManualContentProvider,
         PopulateGameList,
     };
 
-    void ScanFileSystem(ScanTarget target, const std::string& dir_path, bool deep_scan,
+    void ScanFileSystem(ScanTarget target, const std::vector<std::filesystem::path>& files,
                         GameListDir* parent_dir);
 
     std::shared_ptr<FileSys::VfsFilesystem> vfs;

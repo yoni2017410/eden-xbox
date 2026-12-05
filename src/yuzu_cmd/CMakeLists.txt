@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: Copyright 2026 Eglantine Emulator Project
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 # SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
 # SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -39,6 +42,12 @@ add_executable(yuzu-cmd
 )
 
 target_link_libraries(yuzu-cmd PRIVATE common core input_common frontend_common video_core)
+
+if (ENABLE_MCP_SERVER)
+    target_sources(yuzu-cmd PRIVATE mcp_host_cli.cpp mcp_host_cli.h)
+    target_link_libraries(yuzu-cmd PRIVATE mcp hid_core)
+    target_compile_definitions(yuzu-cmd PRIVATE YUZU_ENABLE_MCP)
+endif()
 if (ENABLE_OPENGL)
     target_link_libraries(yuzu-cmd PRIVATE glad)
 endif()
@@ -54,9 +63,19 @@ if(UNIX AND NOT APPLE)
 endif()
 
 if(WIN32)
-    # SDL_main.h provides WinMain for the callback frontend. Let the linker
-    # select its matching CRT startup rather than forcing a nonexistent main.
-    set_target_properties(yuzu-cmd PROPERTIES WIN32_EXECUTABLE TRUE)
+    # compile as a win32 gui application instead of a console application
+    if(MSVC)
+        # SDL's main implementation provides wmain when UNICODE is defined, which src/CMakeLists.txt
+        # does for cl.exe but not for clang-cl; forcing mainCRTStartup failed to link with cl.exe.
+        if(CXX_CLANG)
+            set(YUZU_CMD_ENTRY mainCRTStartup)
+        else()
+            set(YUZU_CMD_ENTRY wmainCRTStartup)
+        endif()
+        set_target_properties(yuzu-cmd PROPERTIES LINK_FLAGS_RELEASE "/SUBSYSTEM:WINDOWS /ENTRY:${YUZU_CMD_ENTRY}")
+    elseif(MINGW)
+        set_target_properties(yuzu-cmd PROPERTIES LINK_FLAGS_RELEASE "-Wl,--subsystem,windows")
+    endif()
 endif()
 
 create_target_directory_groups(yuzu-cmd)

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: Copyright 2026 Eglantine Emulator Project
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 // SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -10,16 +13,22 @@
 namespace Service::Audio {
 using namespace AudioCore::Renderer;
 
-IAudioRenderer::IAudioRenderer(Core::System& system_, Manager& manager_,
+IAudioRenderer::IAudioRenderer(Core::System& system_, std::shared_ptr<Manager> manager_,
                                AudioCore::AudioRendererParameterInternal& params,
                                Kernel::KTransferMemory* transfer_memory, u64 transfer_memory_size,
                                Kernel::KProcess* process_handle_, u64 applet_resource_user_id,
                                s32 session_id)
     : ServiceFramework{system_, "IAudioRenderer"}, service_context{system_, "IAudioRenderer"},
+<<<<<<< HEAD
       rendered_event{service_context.CreateEvent("IAudioRendererEvent")}, manager{manager_},
       impl{std::make_unique<Renderer>(system_, manager, rendered_event)},
       process_handle{process_handle_}, pulse_params{params},
       pulse_transfer_memory_size{transfer_memory_size}, pulse_aruid{applet_resource_user_id} {
+=======
+      rendered_event{service_context.CreateEvent("IAudioRendererEvent")}, manager{std::move(manager_)},
+      impl{std::make_unique<Renderer>(system_, *manager, rendered_event)}, process_handle{
+                                                                              process_handle_} {
+>>>>>>> eglantine/nx2
     // clang-format off
     static const FunctionInfo functions[] = {
         {0, D<&IAudioRenderer::GetSampleRate>, "GetSampleRate"},

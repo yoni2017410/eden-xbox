@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: Copyright 2026 Eglantine Emulator Project
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 // SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -8,6 +11,8 @@
 
 #include <optional>
 #include <span>
+#include <utility>
+#include <vector>
 #include <boost/container/small_vector.hpp>
 
 #include "common/common_types.h"
@@ -31,7 +36,7 @@ struct OverlapResult {
     SubresourceExtent resources;
 };
 
-[[nodiscard]] u32 CalculateGuestSizeInBytes(const ImageInfo& info) noexcept;
+[[nodiscard]] u64 CalculateGuestSizeInBytes(const ImageInfo& info) noexcept;
 
 [[nodiscard]] u32 CalculateUnswizzledSizeBytes(const ImageInfo& info) noexcept;
 
@@ -50,6 +55,7 @@ struct HostRowLayout {
 
 [[nodiscard]] u32 CalculateConvertedSizeBytes(const ImageInfo& info) noexcept;
 
+<<<<<<< HEAD
 /// How ASTC 2D arrays are stored on D3D12. Recompressed BC arrays can be read from the wrong
 /// place in some layers on the Series (the texture unit and the copy engine disagree), so:
 ///  - Auto (the default): BC, and the backend probes each new array's layers once
@@ -106,6 +112,10 @@ void DetectOpaqueAstc(ImageInfo& info, std::span<const u8> guest_blocks) noexcep
 /// uncompressed (SetAstcArrayRecompression), and BC1 for BC3 when the image has no alpha
 /// (SetOpaqueAstcToBc1).
 [[nodiscard]] Settings::AstcRecompression AstcRecompressionFor(const ImageInfo& info) noexcept;
+=======
+/// True if no 16-byte ASTC block in `data` decodes to alpha below 1.
+[[nodiscard]] bool AstcDataLooksOpaque(std::span<const u8> data) noexcept;
+>>>>>>> eglantine/nx2
 
 [[nodiscard]] u32 CalculateLayerStride(const ImageInfo& info) noexcept;
 
@@ -136,9 +146,60 @@ void DetectOpaqueAstc(ImageInfo& info, std::span<const u8> guest_blocks) noexcep
 
 [[nodiscard]] bool IsValidEntry(const Tegra::MemoryManager& gpu_memory, const TICEntry& config);
 
+struct UnswizzleRowRun {
+    GPUVAddr src_addr;
+    size_t guest_bytes;
+    size_t host_offset;
+    size_t host_bytes;
+    u32 run_tiles;
+    u32 tile_rows;
+    Extent3D block;
+    u32 run_alignment;
+};
+
+struct UnswizzlePlan {
+    boost::container::small_vector<BufferImageCopy, 16> copies;
+    boost::container::small_vector<UnswizzleRowRun, 16> runs;
+    size_t total_host_bytes{0};
+    u32 bpp_log2{0};
+    bool layout_valid{true};
+};
+
+/// Plans the unswizzle copies and runs for a 2D block-linear image overlapping `dirty_ranges`.
+/// Computes destination offsets and required buffer size without reading guest memory or copying.
+[[nodiscard]] UnswizzlePlan PlanUnswizzleImageRows(
+    GPUVAddr gpu_addr, const ImageInfo& info,
+    std::span<const std::pair<u64, u64>> dirty_ranges);
+
+/// Executes a precalculated unswizzle plan directly into destination memory (e.g. mapped staging span).
+void ExecuteUnswizzlePlan(Tegra::MemoryManager& gpu_memory, const UnswizzlePlan& plan,
+                         std::span<u8> output);
+
 [[nodiscard]] boost::container::small_vector<BufferImageCopy, 16> UnswizzleImage(
     Tegra::MemoryManager& gpu_memory, GPUVAddr gpu_addr, const ImageInfo& info,
     std::span<const u8> input, std::span<u8> output, const HostRowLayout& host = {});
+
+/// For a single-layer 2D block-linear image of 1x1-texel blocks: the host sparse blocks
+/// (tile_width x tile_height texels) that the guest byte ranges (offset, size) touch, merged into
+/// runs along x. Levels from tail_level on (the host's mip tail) come whole.
+[[nodiscard]] std::vector<LevelRect> SparseTileRects(const ImageInfo& info,
+                                                     std::span<const std::pair<u64, u64>> ranges,
+                                                     u32 tile_width, u32 tile_height,
+                                                     s32 tail_level);
+
+/// Bytes UnswizzleImageRects writes for `rects`.
+[[nodiscard]] size_t UnswizzledRectsBytes(const ImageInfo& info, std::span<const LevelRect> rects);
+
+/// Unswizzles `rects` (from SparseTileRects: on GOB columns) of a single-layer 2D block-linear
+/// image into output, reading only the guest blocks under them.
+[[nodiscard]] std::vector<BufferImageCopy> UnswizzleImageRects(Tegra::MemoryManager& gpu_memory,
+                                                               GPUVAddr gpu_addr,
+                                                               const ImageInfo& info,
+                                                               std::span<const LevelRect> rects,
+                                                               std::span<u8> output);
+
+/// Rewrites `copies` (from UnswizzleImage) to the layout ConvertImage produces, without converting.
+void ConvertedLayout(const ImageInfo& info, std::span<BufferImageCopy> copies);
 
 void ConvertImage(std::span<const u8> input, const ImageInfo& info, std::span<u8> output,
                   std::span<BufferImageCopy> copies);
@@ -171,9 +232,16 @@ void SwizzleImage(Tegra::MemoryManager& gpu_memory, GPUVAddr gpu_addr, const Ima
                                                           GPUVAddr gpu_addr, VAddr cpu_addr,
                                                           const ImageBase& overlap,
                                                           bool strict_size, bool broken_views,
-                                                          bool native_bgr);
+                                                          bool native_bgr,
+                                                          bool single_layer_padding = false);
 
-[[nodiscard]] bool IsLayerStrideCompatible(const ImageInfo& lhs, const ImageInfo& rhs);
+[[nodiscard]] bool CanShareAttachmentStorage(const ImageInfo& lhs, const ImageInfo& rhs);
+[[nodiscard]] bool IsAttachmentBackingUsable(const ImageBase& image);
+[[nodiscard]] std::optional<Extent3D> GrowAttachmentExtent(const ImageInfo& candidate,
+                                                         const ImageInfo& existing);
+
+[[nodiscard]] bool IsLayerStrideCompatible(const ImageInfo& lhs, const ImageInfo& rhs,
+                                           bool single_layer_padding = false);
 
 [[nodiscard]] std::optional<SubresourceBase> FindSubresource(const ImageInfo& candidate,
                                                              const ImageBase& image,
@@ -191,6 +259,6 @@ void SwizzleImage(Tegra::MemoryManager& gpu_memory, GPUVAddr gpu_addr, const Ima
 void DeduceBlitImages(ImageInfo& dst_info, ImageInfo& src_info, const ImageBase* dst,
                       const ImageBase* src);
 
-[[nodiscard]] u32 MapSizeBytes(const ImageBase& image);
+[[nodiscard]] u64 MapSizeBytes(const ImageBase& image);
 
 } // namespace VideoCommon

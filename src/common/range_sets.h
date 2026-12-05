@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: Copyright 2026 Eglantine Emulator Project
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 // SPDX-FileCopyrightText: 2024 yuzu Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
@@ -27,6 +30,9 @@ public:
     bool Empty() const;
     /// Whether any range overlaps [device_addr, device_addr + size).
     bool Intersects(AddressType device_addr, size_t size) const;
+
+    /// Whether any range overlaps [base_address, base_address + size): one lookup.
+    bool Intersects(AddressType base_address, size_t size) const;
 
     template <typename Func>
     void ForEach(Func&& func) const;

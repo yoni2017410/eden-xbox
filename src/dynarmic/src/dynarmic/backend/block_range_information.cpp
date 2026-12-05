@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: Copyright 2026 Eglantine Emulator Project
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 // SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -18,6 +21,7 @@ namespace Dynarmic::Backend {
 
 template<typename P>
 void BlockRangeInformation<P>::AddRange(boost::icl::discrete_interval<P> range, IR::LocationDescriptor location) {
+<<<<<<< HEAD
     if (boost::icl::is_empty(range)) {
         return;
     }
@@ -28,11 +32,16 @@ void BlockRangeInformation<P>::AddRange(boost::icl::discrete_interval<P> range, 
         if (page == (last >> PAGE_BITS)) {
             break;
         }
+=======
+    if (!boost::icl::is_empty(range)) {
+        ranges.push_back({boost::icl::first(range), boost::icl::last(range), location});
+>>>>>>> eglantine/nx2
     }
 }
 
 template<typename P>
 void BlockRangeInformation<P>::ClearCache() {
+<<<<<<< HEAD
     pages = decltype(pages){};
 }
 
@@ -53,11 +62,15 @@ void BlockRangeInformation<P>::InvalidatePage(P page, P first, P last, ::Common:
     if (entries.empty()) {
         pages.erase(it);
     }
+=======
+    ranges.clear();
+>>>>>>> eglantine/nx2
 }
 
 template<typename P>
-::Common::unordered_set<IR::LocationDescriptor> BlockRangeInformation<P>::InvalidateRanges(const boost::icl::interval_set<P>& ranges) {
+::Common::unordered_set<IR::LocationDescriptor> BlockRangeInformation<P>::InvalidateRanges(const boost::icl::interval_set<P>& invalidated) {
     ::Common::unordered_set<IR::LocationDescriptor> erase_locations;
+<<<<<<< HEAD
     for (const auto& interval : ranges) {
         if (boost::icl::is_empty(interval)) {
             continue;
@@ -88,6 +101,17 @@ template<typename P>
     }
     // A block crossing a page is in more than one bucket: the copies in pages outside the
     // invalidated ranges stay, and a later invalidation only names it again.
+=======
+    std::erase_if(ranges, [&](const Range& range) {
+        for (const auto& interval : invalidated) {
+            if (range.first <= boost::icl::last(interval) && boost::icl::first(interval) <= range.last) {
+                erase_locations.insert(range.location);
+                return true;
+            }
+        }
+        return false;
+    });
+>>>>>>> eglantine/nx2
     return erase_locations;
 }
 

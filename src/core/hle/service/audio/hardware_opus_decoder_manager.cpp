@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: Copyright 2026 Eglantine Emulator Project
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 // SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -8,6 +11,7 @@
 
 #include "core/hle/service/audio/hardware_opus_decoder.h"
 #include "core/hle/service/audio/hardware_opus_decoder_manager.h"
+#include "core/hle/service/audio/nx2_hwacod.h"
 #include "core/hle/service/cmif_serialization.h"
 
 namespace Service::Audio {
@@ -28,6 +32,7 @@ IHardwareOpusDecoderManager::IHardwareOpusDecoderManager(Core::System& system_)
         {7, D<&IHardwareOpusDecoderManager::GetWorkBufferSizeForMultiStreamEx>, "GetWorkBufferSizeForMultiStreamEx"},
         {8, D<&IHardwareOpusDecoderManager::GetWorkBufferSizeExEx>, "GetWorkBufferSizeExEx"},
         {9, D<&IHardwareOpusDecoderManager::GetWorkBufferSizeForMultiStreamExEx>, "GetWorkBufferSizeForMultiStreamExEx"},
+        {100, &IHardwareOpusDecoderManager::OpenHwacodClient, "OpenHwacodClient"},
     };
     // clang-format on
     RegisterHandlers(functions);
@@ -35,6 +40,7 @@ IHardwareOpusDecoderManager::IHardwareOpusDecoderManager(Core::System& system_)
 
 IHardwareOpusDecoderManager::~IHardwareOpusDecoderManager() = default;
 
+<<<<<<< HEAD
 SessionRequestHandlerPtr IHardwareOpusDecoderManager::PulseRestore(
     std::string_view kind, Pulse::HandlerRestore& restore) {
     auto& in = restore.state;
@@ -51,6 +57,12 @@ SessionRequestHandlerPtr IHardwareOpusDecoderManager::PulseRestore(
     }
     in.End();
     return decoder;
+=======
+void IHardwareOpusDecoderManager::OpenHwacodClient(HLERequestContext& ctx) {
+    IPC::ResponseBuilder rb{ctx, 2, 0, 1};
+    rb.Push(ResultSuccess);
+    rb.PushIpcInterface<IHwacodClient>(ctx, system);
+>>>>>>> eglantine/nx2
 }
 
 Result IHardwareOpusDecoderManager::OpenHardwareOpusDecoder(

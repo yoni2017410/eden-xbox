@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: Copyright 2026 Eglantine Emulator Project
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 // SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -6,6 +9,7 @@
  * SPDX-License-Identifier: 0BSD
  */
 
+#include <chrono>
 #include <cstring>
 #include <memory>
 #include <mutex>
@@ -23,7 +27,11 @@
 #include "dynarmic/common/atomic.h"
 #include "dynarmic/frontend/A64/translate/a64_translate.h"
 #include "dynarmic/interface/A64/a64.h"
+<<<<<<< HEAD
 #include "dynarmic/interface/jit_profile.h"
+=======
+#include "dynarmic/interface/jit_stats.h"
+>>>>>>> eglantine/nx2
 #include "dynarmic/ir/basic_block.h"
 #include "dynarmic/ir/opt_passes.h"
 
@@ -261,6 +269,7 @@ private:
             return existing;
         }
 
+<<<<<<< HEAD
         const JitProfile::Timer compile_timer{JitProfile::Phase::Compile};
         for (;;) {
             const auto ticket = cache->BeginCompile(*core, expected == nullptr);
@@ -321,6 +330,11 @@ private:
             }
             return word;
         };
+=======
+        // JIT Compile
+        const auto compile_start = std::chrono::steady_clock::now();
+        const auto get_code = [this](u64 vaddr) { return conf.callbacks->MemoryReadCode(vaddr); };
+>>>>>>> eglantine/nx2
         // LocationDescriptor ctor() does important ops (like tflags) do not skip
         auto const arch_descriptor = A64::LocationDescriptor{descriptor};
         // A profile can outlive its code (a rebuilt homebrew keeps its title and build ids), and
@@ -340,12 +354,25 @@ private:
             }
         }
         ir_block.Reset(arch_descriptor);
+<<<<<<< HEAD
         {
             const JitProfile::Timer timer{JitProfile::Phase::Translate};
             A64::Translate(ir_block, arch_descriptor, get_code, {conf.define_unpredictable_behaviour, conf.wall_clock_cntpct});
         }
         return !expected || (valid_profile && profile.code_bytes == expected->code_bytes &&
                              profile.code_hash == expected->code_hash);
+=======
+        A64::Translate(ir_block, arch_descriptor, get_code, {conf.define_unpredictable_behaviour, conf.wall_clock_cntpct});
+        Optimization::Optimize(ir_block, conf, polyfill_options);
+        const CodePtr entrypoint = emitter.Emit(ir_block).entrypoint;
+        g_jit_stats.blocks_compiled.fetch_add(1, std::memory_order_relaxed);
+        g_jit_stats.compile_ns.fetch_add(
+            std::uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(
+                              std::chrono::steady_clock::now() - compile_start)
+                              .count()),
+            std::memory_order_relaxed);
+        return entrypoint;
+>>>>>>> eglantine/nx2
     }
 
     void PerformRequestedCacheInvalidation(HaltReason hr) {

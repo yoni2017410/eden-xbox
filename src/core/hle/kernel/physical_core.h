@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: Copyright 2026 Eglantine Emulator Project
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 // SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -6,6 +9,11 @@
 
 #pragma once
 
+<<<<<<< HEAD
+=======
+#include <atomic>
+#include <condition_variable>
+>>>>>>> eglantine/nx2
 #include <cstddef>
 #include <memory>
 #include <mutex>
@@ -50,7 +58,7 @@ public:
     void LogBacktrace(KernelCore& kernel);
 
     // Wait for an interrupt.
-    void Idle();
+    void Idle(KernelCore& kernel);
 
     /// How idle cores wait for an interrupt; read when the cores are created. Guest threads hand
     /// work between cores thousands of times a second (a mutex unlocked on one core wakes its
@@ -78,6 +86,10 @@ private:
     std::mutex m_guard;
     Core::ArmInterface* m_arm_interface{};
     KThread* m_current_thread{};
+<<<<<<< HEAD
+=======
+    std::atomic<bool> m_is_interrupted{};
+>>>>>>> eglantine/nx2
     bool m_is_single_core{};
 };
 

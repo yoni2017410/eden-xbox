@@ -1,4 +1,7 @@
-// SPDX-FileCopyrightText: Copyright 2025 Eden Emulator Project
+// SPDX-FileCopyrightText: Copyright 2026 Eglantine Emulator Project
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // SPDX-FileCopyrightText: Copyright 2020 yuzu Emulator Project
@@ -11,8 +14,12 @@
 
 #include <algorithm>
 #include <array>
+<<<<<<< HEAD
 #include <atomic>
 #include <mutex>
+=======
+#include <cstring>
+>>>>>>> eglantine/nx2
 #include <numeric>
 #include <optional>
 #include <span>
@@ -470,7 +477,7 @@ template <u32 GOB_EXTENT>
         }
         layers = 1;
     } else {
-        layers = (std::max)(resources.layers, info.resources.layers + base->layer);
+        layers = (std::max)(info.resources.layers, resources.layers + base->layer);
     }
     return OverlapResult{
         .gpu_addr = overlap.gpu_addr,
@@ -601,11 +608,15 @@ void SwizzleBlockLinearImage(Tegra::MemoryManager& gpu_memory, GPUVAddr gpu_addr
                 dst(gpu_memory, gpu_addr + guest_offset, subresource_size, &tmp_buffer);
 
             SwizzleTexture(dst, src, bytes_per_block, num_tiles.width, num_tiles.height,
+<<<<<<< HEAD
                            num_tiles.depth, block.height, block.depth);
             if (FullCapture::Active()) FullCapture::Data("guest_image_write_payload", fmt::format(
                 "{{\"gpu_address\":{},\"layout\":\"block\",\"mip\":{},\"layer\":{},\"format\":{}}}",
                 gpu_addr + guest_offset, level, layer, static_cast<u32>(info.format)),
                 {dst.data(), dst.size()});
+=======
+                           num_tiles.depth, block.height, block.depth, 1, gpu_memory.UsesNativeTiling());
+>>>>>>> eglantine/nx2
         }
 
         host_offset += host_bytes_per_layer;
@@ -616,7 +627,7 @@ void SwizzleBlockLinearImage(Tegra::MemoryManager& gpu_memory, GPUVAddr gpu_addr
 
 } // Anonymous namespace
 
-u32 CalculateGuestSizeInBytes(const ImageInfo& info) noexcept {
+u64 CalculateGuestSizeInBytes(const ImageInfo& info) noexcept {
     if (info.type == ImageType::Buffer) {
         return info.size.width * BytesPerBlock(info.format);
     }
@@ -625,7 +636,7 @@ u32 CalculateGuestSizeInBytes(const ImageInfo& info) noexcept {
     }
     if (info.resources.layers > 1) {
         ASSERT(info.layer_stride != 0);
-        return info.layer_stride * info.resources.layers;
+        return u64{info.layer_stride} * info.resources.layers;
     } else {
         return CalculateLayerSize(info);
     }
@@ -642,6 +653,7 @@ u32 CalculateUnswizzledSizeBytes(const ImageInfo& info) noexcept {
     return NumBlocksPerLayer(info, tile_size) * info.resources.layers * BytesPerBlock(info.format);
 }
 
+<<<<<<< HEAD
 u32 CalculateHostUnswizzledSizeBytes(const ImageInfo& info, const HostRowLayout& host) noexcept {
     if (info.type == ImageType::Buffer || (host.row_alignment <= 1 && host.level_alignment <= 1)) {
         return CalculateUnswizzledSizeBytes(info);
@@ -838,6 +850,10 @@ Settings::AstcRecompression AstcRecompressionFor(const ImageInfo& info) noexcept
         return Settings::AstcRecompression::Bc1;
     }
     return recompression;
+=======
+bool AstcDataLooksOpaque(std::span<const u8> data) noexcept {
+    return Tegra::Texture::ASTC::IsOpaque(data);
+>>>>>>> eglantine/nx2
 }
 
 u32 CalculateConvertedSizeBytes(const ImageInfo& info) noexcept {
@@ -845,6 +861,7 @@ u32 CalculateConvertedSizeBytes(const ImageInfo& info) noexcept {
         return info.size.width * BytesPerBlock(info.format);
     }
     static constexpr Extent2D TILE_SIZE{1, 1};
+<<<<<<< HEAD
     const Settings::AstcRecompression recompression = AstcRecompressionFor(info);
     if (IsPixelFormatASTC(info.format) &&
         recompression != Settings::AstcRecompression::Uncompressed) {
@@ -852,6 +869,15 @@ u32 CalculateConvertedSizeBytes(const ImageInfo& info) noexcept {
         const bool half = recompression == Settings::AstcRecompression::Bc1 ||
                           AstcAlphaMaskFor(info) != AstcMask::None;
         const u32 bpp_div = half ? 2 : 1;
+=======
+    if (IsPixelFormatASTC(info.format) &&
+        Settings::GetAstcRecompression() != Settings::AstcRecompression::Uncompressed) {
+        const u32 bpp_div =
+            Settings::GetAstcRecompression() == Settings::AstcRecompression::Bc1 ||
+                    info.astc_opaque
+                ? 2
+                : 1;
+>>>>>>> eglantine/nx2
         // NumBlocksPerLayer doesn't account for this correctly, so we have to do it manually.
         u32 output_size = 0;
         for (s32 i = 0; i < info.resources.levels; i++) {
@@ -1016,6 +1042,11 @@ boost::container::small_vector<ImageCopy, 16> MakeShrinkImageCopies(const ImageI
         };
         const Extent3D mip_size = AdjustMipSize(dst.size, base.level + level);
         copy.extent = AdjustSamplesSize(mip_size, dst.num_samples);
+        if (both_2d && CanShareAttachmentStorage(dst, src)) {
+            // Logical attachment growth can preserve tiled backing without enlarging the source.
+            copy.extent.width = (std::min)(copy.extent.width, src.size.width);
+            copy.extent.height = (std::min)(copy.extent.height, src.size.height);
+        }
         if (is_dst_3d) {
             copy.extent.depth = src.size.depth;
         }
@@ -1169,8 +1200,12 @@ boost::container::small_vector<BufferImageCopy, 16> UnswizzleImage(Tegra::Memory
             const std::span<u8> dst = output.subspan(host_offset);
             const std::span<const u8> src = input.subspan(guest_offset + guest_layer_offset);
             UnswizzleTexture(dst, src, 1U << bpp_log2, num_tiles.width, num_tiles.height,
+<<<<<<< HEAD
                              num_tiles.depth, block.height, block.depth, stride_alignment,
                              host_pitch != row_bytes ? host_pitch : 0);
+=======
+                             num_tiles.depth, block.height, block.depth, stride_alignment, gpu_memory.UsesNativeTiling());
+>>>>>>> eglantine/nx2
             guest_layer_offset += layer_stride;
             host_offset += host_bytes_per_layer;
         }
@@ -1180,6 +1215,7 @@ boost::container::small_vector<BufferImageCopy, 16> UnswizzleImage(Tegra::Memory
 }
 
 namespace {
+<<<<<<< HEAD
 /// Texels with no host layout, to RGBA8 (A5B5G5R1, high bits first) or RG8 (G4R4).
 void WidenPackedTexels(std::span<const u8> input, std::span<u8> output, u32 texels,
                        PixelFormat format) {
@@ -1200,6 +1236,404 @@ void WidenPackedTexels(std::span<const u8> input, std::span<u8> output, u32 texe
 }
 } // Anonymous namespace
 
+=======
+// A 2D mip in block-linear order. A column is one GOB wide and 2^block_height GOBs tall.
+struct BlockLinearLevel {
+    u32 offset;         ///< Into the image
+    u32 width;          ///< Texels
+    u32 height;
+    u32 block_height;   ///< Log2 of the GOBs a block is tall
+    u32 block_texels;   ///< Texels across a column
+    u32 block_rows;     ///< Texel rows in a column
+    u32 block_bytes;
+    u32 blocks_per_row;
+};
+
+std::vector<BlockLinearLevel> BlockLinearLevels(const ImageInfo& info) {
+    const LevelInfo level_info = MakeLevelInfo(info);
+    const u32 bpp_log2 = BytesPerBlockLog2(info.format);
+    const Extent2D gob = GobSize(bpp_log2, info.block.height, info.tile_width_spacing);
+    std::vector<BlockLinearLevel> levels;
+    u32 offset = 0;
+    for (s32 level = 0; level < info.resources.levels; ++level) {
+        const Extent3D level_size = AdjustMipSize(info.size, level);
+        const Extent3D num_tiles = AdjustTileSize(level_size, level_info.tile_size);
+        const Extent3D block =
+            AdjustMipBlockSize(num_tiles, level_info.block, level, level_info.num_levels);
+        const u32 stride_alignment = StrideAlignment(num_tiles, info.block, gob, bpp_log2);
+        const u32 stride = Common::AlignUpLog2(num_tiles.width, stride_alignment) << bpp_log2;
+        levels.push_back({
+            .offset = offset,
+            .width = level_size.width,
+            .height = level_size.height,
+            .block_height = block.height,
+            .block_texels = (GOB_SIZE_X >> bpp_log2) * level_info.tile_size.width,
+            .block_rows = (GOB_SIZE_Y << block.height) * level_info.tile_size.height,
+            .block_bytes = GOB_SIZE << block.height,
+            .blocks_per_row = Common::DivCeilLog2(stride, GOB_SIZE_X_SHIFT),
+        });
+        offset += CalculateLevelSize(level_info, level);
+    }
+    return levels;
+}
+
+// Rows of blocks a rectangle covers, and its blocks across.
+struct RectBlocks {
+    u32 first_row;
+    u32 last_row;
+    u32 first_block;
+    u32 num_blocks;
+};
+
+RectBlocks BlocksOf(const BlockLinearLevel& level, const LevelRect& rect) {
+    const u32 first_block = rect.x / level.block_texels;
+    return {
+        .first_row = rect.y / level.block_rows,
+        .last_row = (rect.y + rect.height - 1) / level.block_rows,
+        .first_block = first_block,
+        .num_blocks = (std::min)(Common::DivCeil(rect.width, level.block_texels),
+                                 level.blocks_per_row - first_block),
+    };
+}
+
+u32 BlockRowTexelRows(const BlockLinearLevel& level, u32 row) {
+    return (std::min)(level.block_rows, level.height - row * level.block_rows);
+}
+} // Anonymous namespace
+
+std::vector<LevelRect> SparseTileRects(const ImageInfo& info,
+                                       std::span<const std::pair<u64, u64>> ranges, u32 tile_width,
+                                       u32 tile_height, s32 tail_level) {
+    std::vector<LevelRect> rects;
+    if (info.format == PixelFormat::Invalid || (info.resources.layers > 1 && info.layer_stride == 0) ||
+        tile_width == 0 || tile_height == 0) {
+        return rects;
+    }
+    if (info.resources.layers > 1) {
+        const u64 stride = info.layer_stride;
+        std::vector<std::vector<std::pair<u64, u64>>> layer_ranges(info.resources.layers);
+        for (const auto& [offset, size] : ranges) {
+            const u64 end = (std::min)(offset + size, stride * layer_ranges.size());
+            for (u64 start = offset; start < end;) {
+                const u64 layer = start / stride;
+                const u64 layer_end = (std::min)(end, (layer + 1) * stride);
+                layer_ranges[layer].emplace_back(start % stride, layer_end - start);
+                start = layer_end;
+            }
+        }
+        ImageInfo layer_info = info;
+        layer_info.resources.layers = 1;
+        for (s32 layer = 0; layer < info.resources.layers; ++layer) {
+            if (layer_ranges[layer].empty()) {
+                continue;
+            }
+            auto layer_rects =
+                SparseTileRects(layer_info, layer_ranges[layer], tile_width, tile_height, tail_level);
+            for (LevelRect& rect : layer_rects) {
+                rect.layer = layer;
+                rects.push_back(rect);
+            }
+        }
+        return rects;
+    }
+    const std::vector<BlockLinearLevel> levels = BlockLinearLevels(info);
+    const u64 image_end = CalculateLayerSize(info);
+    for (s32 index = 0; index < static_cast<s32>(levels.size()); ++index) {
+        const BlockLinearLevel& level = levels[index];
+        const u64 level_end =
+            index + 1 < static_cast<s32>(levels.size()) ? levels[index + 1].offset : image_end;
+        const auto overlaps = [&](const std::pair<u64, u64>& range) {
+            return range.first < level_end && range.first + range.second > level.offset;
+        };
+        if (index >= tail_level) {
+            if (std::ranges::any_of(ranges, overlaps)) {
+                rects.push_back({index, 0, 0, level.width, level.height});
+            }
+            continue;
+        }
+        const u32 tiles_x = Common::DivCeil(level.width, tile_width);
+        const u32 tiles_y = Common::DivCeil(level.height, tile_height);
+        std::vector<bool> touched(size_t{tiles_x} * tiles_y);
+        for (const auto& range : ranges) {
+            if (!overlaps(range)) {
+                continue;
+            }
+            const u64 begin = (std::max<u64>)(range.first, level.offset) - level.offset;
+            const u64 end = (std::min<u64>)(range.first + range.second, level_end) - level.offset;
+            const u64 first = begin / level.block_bytes;
+            const u64 last = (end - 1) / level.block_bytes;
+            for (u64 row = first / level.blocks_per_row; row <= last / level.blocks_per_row; ++row) {
+                const u64 row_start = row * level.blocks_per_row;
+                const u64 low = (std::max)(first, row_start) - row_start;
+                const u64 high = (std::min)(last, row_start + level.blocks_per_row - 1) - row_start;
+                const u64 x0 = low * level.block_texels;
+                const u64 y0 = row * level.block_rows;
+                if (x0 >= level.width || y0 >= level.height) {
+                    continue;
+                }
+                const u64 x1 = (std::min<u64>)((high + 1) * level.block_texels, level.width);
+                const u64 y1 = (std::min<u64>)(y0 + level.block_rows, level.height);
+                for (u64 ty = y0 / tile_height; ty <= (y1 - 1) / tile_height; ++ty) {
+                    for (u64 tx = x0 / tile_width; tx <= (x1 - 1) / tile_width; ++tx) {
+                        touched[ty * tiles_x + tx] = true;
+                    }
+                }
+            }
+        }
+        for (u32 ty = 0; ty < tiles_y; ++ty) {
+            for (u32 tx = 0; tx < tiles_x;) {
+                if (!touched[size_t{ty} * tiles_x + tx]) {
+                    ++tx;
+                    continue;
+                }
+                const u32 first_tile = tx;
+                while (tx < tiles_x && touched[size_t{ty} * tiles_x + tx]) {
+                    ++tx;
+                }
+                const u32 x = first_tile * tile_width;
+                const u32 y = ty * tile_height;
+                rects.push_back({
+                    .level = index,
+                    .x = x,
+                    .y = y,
+                    .width = (std::min)(tx * tile_width, level.width) - x,
+                    .height = (std::min)(y + tile_height, level.height) - y,
+                });
+            }
+        }
+    }
+    return rects;
+}
+
+size_t UnswizzledRectsBytes(const ImageInfo& info, std::span<const LevelRect> rects) {
+    const std::vector<BlockLinearLevel> levels = BlockLinearLevels(info);
+    const u32 bpp_log2 = BytesPerBlockLog2(info.format);
+    const Extent2D block_size = DefaultBlockSize(info.format);
+    size_t bytes = 0;
+    for (const LevelRect& rect : rects) {
+        const BlockLinearLevel& level = levels[rect.level];
+        const RectBlocks blocks = BlocksOf(level, rect);
+        const size_t row_bytes =
+            size_t{blocks.num_blocks * level.block_texels / block_size.width} << bpp_log2;
+        for (u32 row = blocks.first_row; row <= blocks.last_row; ++row) {
+            bytes += row_bytes * Common::DivCeil(BlockRowTexelRows(level, row), block_size.height);
+        }
+    }
+    return bytes;
+}
+
+std::vector<BufferImageCopy> UnswizzleImageRects(Tegra::MemoryManager& gpu_memory,
+                                                 GPUVAddr gpu_addr, const ImageInfo& info,
+                                                 std::span<const LevelRect> rects,
+                                                 std::span<u8> output) {
+    const std::vector<BlockLinearLevel> levels = BlockLinearLevels(info);
+    const u32 bpp_log2 = BytesPerBlockLog2(info.format);
+    const Extent2D block_size = DefaultBlockSize(info.format);
+    std::vector<BufferImageCopy> copies;
+    copies.reserve(rects.size());
+    std::vector<u8> swizzled;
+    size_t output_offset = 0;
+    for (const LevelRect& rect : rects) {
+        const BlockLinearLevel& level = levels[rect.level];
+        const RectBlocks blocks = BlocksOf(level, rect);
+        const u32 width = blocks.num_blocks * level.block_texels / block_size.width;
+        const size_t linear_row_bytes = size_t{width} << bpp_log2;
+        const size_t swizzled_row_bytes = size_t{blocks.num_blocks} * level.block_bytes;
+        swizzled.resize(swizzled_row_bytes);
+        // Unswizzled GOB rows are contiguous in staging. One copy covers the rectangle even
+        // when its first or last row only uses part of the GOB.
+        const size_t first_row_skip = (rect.y % level.block_rows) / block_size.height;
+        const u32 block_rows = Common::DivCeil(rect.height, block_size.height);
+        copies.push_back(BufferImageCopy{
+            .buffer_offset = output_offset + first_row_skip * linear_row_bytes,
+            .buffer_size = linear_row_bytes * block_rows,
+            .buffer_row_length = width * block_size.width,
+            .buffer_image_height = block_rows * block_size.height,
+            .image_subresource = {rect.level, rect.layer, 1},
+            .image_offset = {static_cast<s32>(rect.x), static_cast<s32>(rect.y), 0},
+            .image_extent = {rect.width, rect.height, 1},
+        });
+        for (u32 row = blocks.first_row; row <= blocks.last_row; ++row) {
+            const u32 rows = Common::DivCeil(BlockRowTexelRows(level, row), block_size.height);
+            const size_t bytes = linear_row_bytes * rows;
+            const GPUVAddr row_addr =
+                gpu_addr + static_cast<u64>(rect.layer) * info.layer_stride + level.offset +
+                (u64{row} * level.blocks_per_row + blocks.first_block) * level.block_bytes;
+            gpu_memory.ReadBlockUnsafe(row_addr, swizzled.data(), swizzled_row_bytes);
+            UnswizzleTexture(output.subspan(output_offset, bytes), swizzled, 1U << bpp_log2, width,
+                             rows, 1, level.block_height, 0, 0, gpu_memory.UsesNativeTiling());
+            output_offset += bytes;
+        }
+    }
+    return copies;
+}
+
+UnswizzlePlan PlanUnswizzleImageRows(
+    GPUVAddr gpu_addr, const ImageInfo& info,
+    std::span<const std::pair<u64, u64>> dirty_ranges) {
+    UnswizzlePlan plan;
+    if (info.type != ImageType::e2D || info.size.depth != 1 || info.block.depth != 0 ||
+        info.num_samples != 1 || dirty_ranges.empty()) {
+        plan.layout_valid = false;
+        return plan;
+    }
+    const u32 bpp_log2 = BytesPerBlockLog2(info.format);
+    plan.bpp_log2 = bpp_log2;
+    const Extent2D tile_size = DefaultBlockSize(info.format);
+    const LevelInfo level_info = MakeLevelInfo(info);
+    const s32 num_levels = info.resources.levels;
+    const std::array level_sizes = CalculateLevelSizes(level_info, num_levels);
+    [[maybe_unused]] const Extent2D gob = GobSize(bpp_log2, info.block.height, info.tile_width_spacing);
+    const u32 layer_size = CalculateLevelBytes(level_sizes, num_levels);
+    const u32 layer_stride = AlignLayerSize(layer_size, info.size, level_info.block, tile_size.height,
+                                            info.tile_width_spacing);
+    // Tiles across one GOB (64 bytes). Runs of blocks are unswizzled one GOB aligned: tile width
+    // spacing only pads the end of each block row.
+    const u32 gob_tiles = 1U << (GOB_SIZE_X_SHIFT - bpp_log2);
+    const u32 run_alignment = GOB_SIZE_X_SHIFT - bpp_log2;
+    std::vector<bool> dirty_blocks;
+    u32 level_offset = 0;
+    size_t host_offset = 0;
+    for (s32 level = 0; level < num_levels; ++level) {
+        const Extent3D level_size = AdjustMipSize(info.size, level);
+        const Extent3D num_tiles = AdjustTileSize(level_size, tile_size);
+        const Extent3D block =
+            AdjustMipBlockSize(num_tiles, level_info.block, level, level_info.num_levels);
+        // Each block (one GOB wide, GOB height << block height tall) is contiguous, and blocks are
+        // stored left to right, one block row after the other.
+        const u32 rows_per_band = GOB_SIZE_Y << block.height;
+        const u32 block_bytes = GOB_SIZE << block.height;
+        const u32 num_bands = Common::DivCeil(num_tiles.height, rows_per_band);
+        if (num_bands == 0 || level_sizes[level] % num_bands != 0 ||
+            (level_sizes[level] / num_bands) % block_bytes != 0) {
+            plan.layout_valid = false;
+            return plan;
+        }
+        const u32 band_bytes = level_sizes[level] / num_bands;
+        const u32 blocks_per_band = band_bytes / block_bytes;
+        for (s32 layer = 0; layer < info.resources.layers; ++layer) {
+            const u64 segment_begin = static_cast<u64>(layer) * layer_stride + level_offset;
+            const u64 segment_end = segment_begin + level_sizes[level];
+            bool any = false;
+            for (const auto& [begin, end] : dirty_ranges) {
+                if (end <= segment_begin || begin >= segment_end) {
+                    continue;
+                }
+                if (!any) {
+                    dirty_blocks.assign(size_t{num_bands} * blocks_per_band, false);
+                    any = true;
+                }
+                const u64 low = std::max(begin, segment_begin) - segment_begin;
+                const u64 high = std::min(end, segment_end) - segment_begin;
+                const u64 last = Common::DivCeil(high, u64{block_bytes});
+                for (u64 index = low / block_bytes; index < last; ++index) {
+                    dirty_blocks[index] = true;
+                }
+            }
+            if (!any) {
+                continue;
+            }
+            for (u32 band = 0; band < num_bands; ++band) {
+                const u32 first_row = band * rows_per_band;
+                const u32 tile_rows = std::min(rows_per_band, num_tiles.height - first_row);
+                for (u32 first = 0; first < blocks_per_band;) {
+                    if (!dirty_blocks[size_t{band} * blocks_per_band + first]) {
+                        ++first;
+                        continue;
+                    }
+                    u32 last = first;
+                    while (last < blocks_per_band && dirty_blocks[size_t{band} * blocks_per_band + last]) {
+                        ++last;
+                    }
+                    const u32 first_tile = first * gob_tiles;
+                    if (first_tile >= num_tiles.width) {
+                        break; // padding blocks past the image's width
+                    }
+                    // A run of consecutive blocks is laid out like an image that many GOBs wide.
+                    const u32 run_tiles = (last - first) * gob_tiles;
+                    const size_t guest_bytes = size_t{last - first} * block_bytes;
+                    const size_t host_bytes = (size_t{tile_rows} * run_tiles) << bpp_log2;
+                    plan.runs.push_back(UnswizzleRowRun{
+                        .src_addr = gpu_addr + segment_begin + u64{band} * band_bytes + u64{first} * block_bytes,
+                        .guest_bytes = guest_bytes,
+                        .host_offset = host_offset,
+                        .host_bytes = host_bytes,
+                        .run_tiles = run_tiles,
+                        .tile_rows = tile_rows,
+                        .block = block,
+                        .run_alignment = run_alignment,
+                    });
+                    const u32 x = first_tile * tile_size.width;
+                    const u32 y = first_row * tile_size.height;
+                    plan.copies.push_back(BufferImageCopy{
+                        .buffer_offset = host_offset,
+                        .buffer_size = host_bytes,
+                        .buffer_row_length = run_tiles * tile_size.width,
+                        .buffer_image_height = tile_rows * tile_size.height,
+                        .image_subresource =
+                            {
+                                .base_level = level,
+                                .base_layer = layer,
+                                .num_layers = 1,
+                            },
+                        .image_offset = {static_cast<s32>(x), static_cast<s32>(y), 0},
+                        .image_extent = {std::min(run_tiles * tile_size.width, level_size.width - x),
+                                         std::min(tile_rows * tile_size.height, level_size.height - y), 1},
+                    });
+                    host_offset += host_bytes;
+                    first = last;
+                }
+            }
+        }
+        level_offset += level_sizes[level];
+    }
+    plan.total_host_bytes = host_offset;
+    return plan;
+}
+
+void ExecuteUnswizzlePlan(Tegra::MemoryManager& gpu_memory, const UnswizzlePlan& plan,
+                         std::span<u8> output) {
+    std::vector<u8> run;
+    for (const auto& r : plan.runs) {
+        run.resize(r.guest_bytes);
+        gpu_memory.ReadBlockUnsafe(r.src_addr, run.data(), r.guest_bytes);
+        Tegra::Texture::UnswizzleTexture(output.subspan(r.host_offset, r.host_bytes),
+                                         run, 1U << plan.bpp_log2, r.run_tiles, r.tile_rows, 1,
+                                         r.block.height, r.block.depth, r.run_alignment,
+                                         gpu_memory.UsesNativeTiling());
+    }
+}
+
+void ConvertedLayout(const ImageInfo& info, std::span<BufferImageCopy> copies) {
+    // Same offsets and sizes as ConvertImage below.
+    const auto recompression = Settings::GetAstcRecompression();
+    const bool astc = IsPixelFormatASTC(info.format);
+    u64 output_offset = 0;
+    for (BufferImageCopy& copy : copies) {
+        const Extent3D mip_size = AdjustMipSize(info.size, copy.image_subresource.base_level);
+        const u64 layers = static_cast<u64>(copy.image_subresource.num_layers) * copy.image_extent.depth;
+        u64 size;
+        if (astc && recompression == Settings::AstcRecompression::Uncompressed) {
+            size = u64{copy.image_extent.width} * copy.image_extent.height * layers *
+                   BytesPerBlock(PixelFormat::A8B8G8R8_UNORM);
+        } else if (astc) {
+            const u64 bpp_div =
+                recompression == Settings::AstcRecompression::Bc1 || info.astc_opaque ? 2 : 1;
+            size = u64{Common::AlignUp(copy.image_extent.width, 4U)} *
+                   Common::AlignUp(copy.image_extent.height, 4U) * layers / bpp_div;
+        } else {
+            size = u64{copy.image_extent.width} * copy.image_extent.height * layers *
+                   ConvertedBytesPerBlock(info.format);
+        }
+        copy.buffer_offset = output_offset;
+        copy.buffer_size = size;
+        copy.buffer_row_length = mip_size.width;
+        copy.buffer_image_height = mip_size.height;
+        output_offset += size;
+    }
+}
+
+>>>>>>> eglantine/nx2
 void ConvertImage(std::span<const u8> input, const ImageInfo& info, std::span<u8> output,
                   std::span<BufferImageCopy> copies) {
     u32 output_offset = 0;
@@ -1218,7 +1652,11 @@ void ConvertImage(std::span<const u8> input, const ImageInfo& info, std::span<u8
         const auto input_offset = input.subspan(copy.buffer_offset);
         copy.buffer_offset = output_offset;
 
+<<<<<<< HEAD
         const auto recompression_setting = AstcRecompressionFor(info);
+=======
+        const auto recompression_setting = Settings::GetAstcRecompression();
+>>>>>>> eglantine/nx2
         const bool astc = IsPixelFormatASTC(info.format);
 
         if (astc && recompression_setting == Settings::AstcRecompression::Uncompressed) {
@@ -1233,6 +1671,7 @@ void ConvertImage(std::span<const u8> input, const ImageInfo& info, std::span<u8
         } else if (astc) {
             // BC1 and BC4 use 0.5 bytes per texel
             // BC3 uses 1 byte per texel
+<<<<<<< HEAD
             const bool mask = AstcAlphaMaskFor(info) != AstcMask::None;
             const auto compress = mask ? Tegra::Texture::BCN::CompressBC4Alpha
                                   : recompression_setting == Settings::AstcRecompression::Bc1
@@ -1240,6 +1679,13 @@ void ConvertImage(std::span<const u8> input, const ImageInfo& info, std::span<u8
                                       : Tegra::Texture::BCN::CompressBC3;
             const auto bpp_div =
                 mask || recompression_setting == Settings::AstcRecompression::Bc1 ? 2 : 1;
+=======
+            const bool bc1 =
+                recompression_setting == Settings::AstcRecompression::Bc1 || info.astc_opaque;
+            const auto compress =
+                bc1 ? Tegra::Texture::BCN::CompressBC1 : Tegra::Texture::BCN::CompressBC3;
+            const auto bpp_div = bc1 ? 2 : 1;
+>>>>>>> eglantine/nx2
 
             const u32 plane_dim = copy.image_extent.width * copy.image_extent.height;
             const u32 level_size = plane_dim * copy.image_extent.depth *
@@ -1441,10 +1887,11 @@ bool IsPitchLinearSameSize(const ImageInfo& lhs, const ImageInfo& rhs, bool stri
 
 std::optional<OverlapResult> ResolveOverlap(const ImageInfo& new_info, GPUVAddr gpu_addr,
                                             VAddr cpu_addr, const ImageBase& overlap,
-                                            bool strict_size, bool broken_views, bool native_bgr) {
+                                            bool strict_size, bool broken_views, bool native_bgr,
+                                            bool single_layer_padding) {
     ASSERT(new_info.type != ImageType::Linear);
     ASSERT(overlap.info.type != ImageType::Linear);
-    if (!IsLayerStrideCompatible(new_info, overlap.info)) {
+    if (!IsLayerStrideCompatible(new_info, overlap.info, single_layer_padding)) {
         return std::nullopt;
     }
     if (!IsViewCompatible(overlap.info.format, new_info.format, broken_views, native_bgr)) {
@@ -1468,7 +1915,56 @@ std::optional<OverlapResult> ResolveOverlap(const ImageInfo& new_info, GPUVAddr 
     return ResolveOverlapLeftAddress(new_info, gpu_addr, cpu_addr, overlap, strict_size);
 }
 
-bool IsLayerStrideCompatible(const ImageInfo& lhs, const ImageInfo& rhs) {
+bool CanShareAttachmentStorage(const ImageInfo& lhs, const ImageInfo& rhs) {
+    if (lhs.type != ImageType::e2D || rhs.type != ImageType::e2D ||
+        lhs.resources.layers != 1 || rhs.resources.layers != 1 ||
+        lhs.resources.levels != 1 || rhs.resources.levels != 1 ||
+        lhs.num_samples != 1 || rhs.num_samples != 1 || lhs.block.depth != 0 ||
+        rhs.block.depth != 0 || lhs.format != rhs.format || lhs.format == PixelFormat::Invalid ||
+        lhs.block != rhs.block || lhs.tile_width_spacing != rhs.tile_width_spacing ||
+        lhs.is_sparse || rhs.is_sparse || lhs.size.width == 0 || lhs.size.height == 0 ||
+        rhs.size.width == 0 || rhs.size.height == 0) {
+        return false;
+    }
+    if (DefaultBlockWidth(lhs.format) != 1 || DefaultBlockHeight(lhs.format) != 1) {
+        return false;
+    }
+    // Equal footprints preserve tiled row pitch and the guest bytes covered by the image.
+    return IsBlockLinearSizeCompatible(lhs, rhs, 0, 0, false) &&
+           CalculateGuestSizeInBytes(lhs) == CalculateGuestSizeInBytes(rhs);
+}
+
+bool IsAttachmentBackingUsable(const ImageBase& image) {
+    constexpr auto unsupported = ImageFlagBits::Remapped | ImageFlagBits::Unbacked |
+                                 ImageFlagBits::TrimmedLevels | ImageFlagBits::Rescaled |
+                                 ImageFlagBits::Sparse | ImageFlagBits::SparseLayers |
+                                 ImageFlagBits::SparseTiles;
+    return False(image.flags & unsupported);
+}
+
+std::optional<Extent3D> GrowAttachmentExtent(const ImageInfo& candidate, const ImageInfo& existing) {
+    if (!CanShareAttachmentStorage(candidate, existing)) {
+        return std::nullopt;
+    }
+    ImageInfo grown = candidate;
+    grown.size.width = (std::max)(candidate.size.width, existing.size.width);
+    grown.size.height = (std::max)(candidate.size.height, existing.size.height);
+    if (!CanShareAttachmentStorage(grown, candidate)) {
+        return std::nullopt;
+    }
+    return grown.size;
+}
+
+bool IsLayerStrideCompatible(const ImageInfo& lhs, const ImageInfo& rhs,
+                             bool single_layer_padding) {
+    // No array offset is addressed in a single-mip 2D image. The texel layout must still match.
+    if (single_layer_padding && lhs.type == ImageType::e2D && rhs.type == ImageType::e2D &&
+        lhs.resources.layers == 1 && rhs.resources.layers == 1 &&
+        lhs.resources.levels == 1 && rhs.resources.levels == 1 && lhs.format == rhs.format &&
+        lhs.block == rhs.block &&
+        lhs.tile_width_spacing == rhs.tile_width_spacing && lhs.num_samples == rhs.num_samples) {
+        return true;
+    }
     // If either of the layer strides is zero, we can assume they are compatible
     // These images generally come from rendertargets
     if (lhs.layer_stride == 0) {
@@ -1497,6 +1993,11 @@ std::optional<SubresourceBase> FindSubresource(const ImageInfo& candidate, const
         return std::nullopt;
     }
     const ImageInfo& existing = image.info;
+    if (True(options & RelaxedOptions::RenderTarget) && candidate_addr == image.gpu_addr &&
+        IsAttachmentBackingUsable(image) && CanShareAttachmentStorage(existing, candidate) &&
+        existing.size.width >= candidate.size.width && existing.size.height >= candidate.size.height) {
+        return base;
+    }
     if (True(options & RelaxedOptions::Format)) {
         // Format checking is relaxed, but we still have to check for matching bytes per block.
         // This avoids creating a view for blits on UE4 titles where formats with different bytes
@@ -1510,7 +2011,7 @@ std::optional<SubresourceBase> FindSubresource(const ImageInfo& candidate, const
             return std::nullopt;
         }
     }
-    if (!IsLayerStrideCompatible(existing, candidate)) {
+    if (!IsLayerStrideCompatible(existing, candidate, True(options & RelaxedOptions::SingleLayerStride))) {
         return std::nullopt;
     }
     if (existing.type != candidate.type) {
@@ -1592,7 +2093,14 @@ void DeduceBlitImages(ImageInfo& dst_info, ImageInfo& src_info, const ImageBase*
     }
 }
 
-u32 MapSizeBytes(const ImageBase& image) {
+u64 MapSizeBytes(const ImageBase& image) {
+    if (True(image.flags & ImageFlagBits::AcceleratedUpload) && image.host_level_offset != 0) {
+        // Each layer's mip chain from host_level_offset on (see UploadImageContents).
+        const auto uploads = FullUploadSwizzles(image.info);
+        const u32 tail = image.info.layer_stride -
+                         static_cast<u32>(uploads[image.host_level_offset].buffer_offset);
+        return tail * image.info.resources.layers;
+    }
     if (True(image.flags & ImageFlagBits::AcceleratedUpload)) {
         return image.guest_size_bytes;
     } else if (True(image.flags & ImageFlagBits::Converted)) {

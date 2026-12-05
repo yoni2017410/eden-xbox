@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: Copyright 2026 Eglantine Emulator Project
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 // SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -88,6 +91,9 @@ enum class Class : u8 {
 /// Logs a message to the global logger, using fmt
 void FmtLogMessageImpl(Class log_class, Level log_level, const char* filename, unsigned int line_num, const char* function, fmt::string_view format, const fmt::format_args& args);
 
+/// Returns true if a message of this class and level would pass the global filter.
+[[nodiscard]] bool IsLevelEnabled(Class log_class, Level log_level);
+
 template <typename... Args>
 void FmtLogMessage(Class log_class, Level log_level, const char* filename, unsigned int line_num, const char* function, fmt::format_string<Args...> format, const Args&... args) {
     FmtLogMessageImpl(log_class, log_level, filename, line_num, function, format.get(), fmt::make_format_args(args...));
@@ -159,5 +165,9 @@ using TapSeen = bool (*)(Class log_class, Level log_level, const char* filename,
 using TapRecord = void (*)(const TapEntry& entry) noexcept;
 /// Installs (or, with nulls, removes) the tap. Costs one atomic load per entry when absent.
 void SetTap(TapSeen seen, TapRecord record) noexcept;
+/// Optional extra sink (used by the built-in MCP server's timeline). Called synchronously, on the
+/// thread that logs, for every message that passes the global filter. Pass nullptr to remove it.
+using ExternalSink = void (*)(const char* class_name, Level level, std::string_view message);
+void SetExternalSink(ExternalSink sink);
 
 } // namespace Common::Log

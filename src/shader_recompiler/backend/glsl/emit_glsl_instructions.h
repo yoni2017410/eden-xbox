@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: Copyright 2026 Eglantine Emulator Project
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 // SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -72,6 +75,12 @@ void EmitSetAttributeIndexed(EmitContext& ctx, std::string_view offset, std::str
                              std::string_view vertex);
 void EmitGetPatch(EmitContext& ctx, IR::Inst& inst, IR::Patch patch);
 void EmitSetPatch(EmitContext& ctx, IR::Patch patch, std::string_view value);
+void EmitIsbeRead(EmitContext& ctx);
+void EmitIsbeWriteAttribute(EmitContext& ctx);
+void EmitIsbeWriteMapU8(EmitContext& ctx);
+void EmitIsbeWriteMapU32(EmitContext& ctx);
+void EmitTensorMulAdd(EmitContext& ctx, IR::Inst& inst, const IR::Value& a, const IR::Value& b,
+                      const IR::Value& c);
 void EmitSetFragColor(EmitContext& ctx, u32 index, u32 component, std::string_view value);
 void EmitSetSampleMask(EmitContext& ctx, std::string_view value);
 void EmitSetFragDepth(EmitContext& ctx, std::string_view value);
@@ -279,6 +288,7 @@ void EmitFPNeg64(EmitContext& ctx, IR::Inst& inst, std::string_view value);
 void EmitFPSin(EmitContext& ctx, IR::Inst& inst, std::string_view value);
 void EmitFPCos(EmitContext& ctx, IR::Inst& inst, std::string_view value);
 void EmitFPExp2(EmitContext& ctx, IR::Inst& inst, std::string_view value);
+void EmitFPTanh(EmitContext& ctx, IR::Inst& inst, std::string_view value);
 void EmitFPLog2(EmitContext& ctx, IR::Inst& inst, std::string_view value);
 void EmitFPRecip32(EmitContext& ctx, IR::Inst& inst, std::string_view value);
 void EmitFPRecip64(EmitContext& ctx, IR::Inst& inst, std::string_view value);
@@ -475,7 +485,11 @@ void EmitStorageAtomicXor32(EmitContext& ctx, IR::Inst& inst, const IR::Value& b
 void EmitStorageAtomicExchange32(EmitContext& ctx, IR::Inst& inst, const IR::Value& binding,
                                  const IR::Value& offset, std::string_view value);
 void EmitStorageAtomicCompareExchange32(EmitContext& ctx, IR::Inst& inst, const IR::Value& binding,
+<<<<<<< HEAD
                                         const IR::Value& offset, std::string_view compare,
+=======
+                                        const IR::Value& offset, std::string_view comparator,
+>>>>>>> eglantine/nx2
                                         std::string_view value);
 void EmitStorageAtomicIAdd64(EmitContext& ctx, IR::Inst& inst, const IR::Value& binding,
                              const IR::Value& offset, std::string_view value);

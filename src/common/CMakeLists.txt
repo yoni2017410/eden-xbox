@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: Copyright 2026 Eglantine Emulator Project
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 # SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
 # SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -17,6 +20,35 @@ if(DEFINED ENV{DISPLAYVERSION})
     set(DISPLAY_VERSION $ENV{DISPLAYVERSION})
 endif()
 
+# The display identity: what the window title and the About dialog show. CI
+# writes it next to the GIT-* files GetSCMRev reads (.github/actions/setup-build
+# for the plain legs, the Nix job's "Write SCM files" step for the flake). A
+# local build has no such file and falls back to the version composed from those
+# files, so nothing here can produce an empty title.
+set(EGLANTINE_DISPLAY_VERSION "")
+if(EXISTS "${CMAKE_SOURCE_DIR}/GIT-DISPLAY")
+    file(READ "${CMAKE_SOURCE_DIR}/GIT-DISPLAY" EGLANTINE_DISPLAY_VERSION)
+    string(STRIP "${EGLANTINE_DISPLAY_VERSION}" EGLANTINE_DISPLAY_VERSION)
+elseif(DEFINED ENV{DISPLAYVERSION})
+    set(EGLANTINE_DISPLAY_VERSION $ENV{DISPLAYVERSION})
+endif()
+
+# Where the binary came from, when the packaging layer wants to say so (the Nix
+# package sets this to "nix"). Rendered in parentheses after the identity.
+set(EGLANTINE_BUILD_FLAVOUR "")
+if(DEFINED ENV{EGLANTINE_FLAVOUR})
+    set(EGLANTINE_BUILD_FLAVOUR $ENV{EGLANTINE_FLAVOUR})
+endif()
+
+# Both values end up inside C string literals. Git allows quotes and backslashes
+# in a ref name, and configure_file would paste them through verbatim.
+foreach(_var EGLANTINE_DISPLAY_VERSION EGLANTINE_BUILD_FLAVOUR)
+    if(${_var})
+        string(REPLACE "\\" "\\\\" ${_var} "${${_var}}")
+        string(REPLACE "\"" "\\\"" ${_var} "${${_var}}")
+    endif()
+endforeach()
+
 include(GenerateSCMRev)
 
 add_library(
@@ -32,12 +64,17 @@ add_library(
     bit_field.h
     bit_util.h
     bounded_threadsafe_queue.h
+<<<<<<< HEAD
     bug_tracker.cpp
     bug_tracker.h
+=======
+    progress_counter.h
+>>>>>>> eglantine/nx2
     cityhash.cpp
     cityhash.h
     common_funcs.h
     common_types.h
+<<<<<<< HEAD
     commit_census.cpp
     commit_census.h
     guest_zero_census.h
@@ -50,6 +87,9 @@ add_library(
     pulse_diagnostics.h
     pulse_store.h
     pulse_version.h
+=======
+    cpu_layout.h
+>>>>>>> eglantine/nx2
     concepts.h
     container_hash.h
     demangle.cpp
@@ -62,6 +102,7 @@ add_library(
     elf.h
     error.cpp
     error.h
+    event_wait.h
     fiber.cpp
     fiber.h
     fixed_point.h
@@ -90,6 +131,7 @@ add_library(
     input.h
     intrusive_red_black_tree.h
     literals.h
+    log_ring.h
     logging.cpp
     logging.h
     lz4_compression.cpp
@@ -101,6 +143,8 @@ add_library(
     memory_detect.h
     multi_level_page_table.cpp
     multi_level_page_table.h
+    nx2_sampler.cpp
+    nx2_sampler.h
     overflow.h
     page_run.h
     page_table.cpp
@@ -117,6 +161,7 @@ add_library(
     ${CMAKE_CURRENT_BINARY_DIR}/scm_rev.cpp
     scm_rev.h
     scope_exit.h
+    spin_recursive_mutex.h
     scratch_buffer.h
     settings.cpp
     settings.h
@@ -145,6 +190,8 @@ add_library(
     swap.h
     thread.cpp
     thread.h
+    driver_shader_cache.cpp
+    driver_shader_cache.h
     adpf.cpp
     adpf.h
     thread_queue_list.h
@@ -176,11 +223,12 @@ add_library(
     wake_flag.h
     spsc_wake_queue.h
     httplib.h
-    net/net.h net/net.cpp
+    net/ca_store.h net/net.h net/net.cpp
     container/unordered_map.h container/unordered_set.h)
 
 set_source_files_properties(zbic_compression.cpp PROPERTIES
     INCLUDE_DIRECTORIES "${ZBIC_INCLUDE_DIR}"
+<<<<<<< HEAD
     COMPILE_OPTIONS "$<$<CXX_COMPILER_ID:Clang,GNU>:-Wno-unused-function;-Wno-missing-declarations;-Wno-shadow>;$<$<CXX_COMPILER_ID:MSVC>:/wd4505;/wd5245>")
 
 if(WIN32)
@@ -189,6 +237,12 @@ if(WIN32)
         windows/precise_timer.cpp
         windows/precise_timer.h
         windows/timer_resolution.cpp
+=======
+    COMPILE_OPTIONS "$<$<CXX_COMPILER_ID:AppleClang,Clang,GNU>:-Wno-unused-function;-Wno-missing-declarations;-Wno-shadow>;$<$<CXX_COMPILER_ID:MSVC>:/wd4505;/wd5245>")
+
+if(WIN32)
+    target_sources(common PRIVATE windows/cpu_layout.cpp windows/cpu_layout.h windows/timer_resolution.cpp
+>>>>>>> eglantine/nx2
         windows/timer_resolution.h)
     # ntdll: the timer resolution; synchronization: WaitOnAddress (Common::Event::WaitFor).
     target_link_libraries(common PRIVATE ntdll synchronization)

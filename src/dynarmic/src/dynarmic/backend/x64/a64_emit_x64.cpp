@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: Copyright 2026 Eglantine Emulator Project
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 // SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -600,6 +603,20 @@ void A64EmitX64::EmitA64GetCNTFRQ(A64EmitContext& ctx, IR::Inst* inst) {
 }
 
 void A64EmitX64::EmitA64GetCNTPCT(A64EmitContext& ctx, IR::Inst* inst) {
+    if (conf.wall_clock_cntpct && conf.inline_cntpct_tsc_factor != 0) {
+        const Xbyak::Reg64 rax_reg = ctx.reg_alloc.ScratchGpr(code, HostLoc::RAX);
+        const Xbyak::Reg64 rdx_reg = ctx.reg_alloc.ScratchGpr(code, HostLoc::RDX);
+        const Xbyak::Reg64 tmp = ctx.reg_alloc.ScratchGpr(code);
+        code.rdtsc();
+        code.shl(rdx_reg, 32);
+        code.or_(rax_reg, rdx_reg);
+        code.mov(tmp, conf.inline_cntpct_tsc_base);
+        code.sub(rax_reg, tmp);
+        code.mov(tmp, conf.inline_cntpct_tsc_factor);
+        code.mul(tmp);
+        ctx.reg_alloc.DefineValue(code, inst, rdx_reg);
+        return;
+    }
     ctx.reg_alloc.HostCall(code, inst);
     if (!conf.wall_clock_cntpct) {
         code.UpdateTicks();
@@ -673,10 +690,27 @@ bool EmitTerminalImpl(A64EmitX64& e, IR::Term::LinkBlock terminal, IR::LocationD
         // The sites emit their own fallthrough (out of cycles / halted: force a return).
         if (e.conf.enable_cycle_counting) {
             e.code.cmp(qword[rsp + ABI_SHADOW_SPACE + offsetof(StackLayout, cycles_remaining)], 0);
+<<<<<<< HEAD
             e.EmitPatchJg(terminal.next, next_code);
         } else {
             e.code.cmp(dword[e.code.ABI_JIT_PTR + offsetof(A64JitState, halt_reason)], 0);
             e.EmitPatchJz(terminal.next, next_code);
+=======
+            e.AddPatchLocation(terminal.next, EmitX64::PatchKind::Jg);
+            if (const auto next_bb = e.GetBasicBlock(terminal.next)) {
+                e.EmitPatchJg(terminal.next, next_bb->entrypoint);
+            } else {
+                e.EmitPatchJg(terminal.next);
+            }
+        } else {
+            e.code.cmp(dword[e.code.ABI_JIT_PTR + offsetof(A64JitState, halt_reason)], 0);
+            e.AddPatchLocation(terminal.next, EmitX64::PatchKind::Jz);
+            if (const auto next_bb = e.GetBasicBlock(terminal.next)) {
+                e.EmitPatchJz(terminal.next, next_bb->entrypoint);
+            } else {
+                e.EmitPatchJz(terminal.next);
+            }
+>>>>>>> eglantine/nx2
         }
     } else {
         e.code.mov(rax, A64::LocationDescriptor{terminal.next}.PC());
@@ -688,8 +722,17 @@ bool EmitTerminalImpl(A64EmitX64& e, IR::Term::LinkBlock terminal, IR::LocationD
 
 bool EmitTerminalImpl(A64EmitX64& e, IR::Term::LinkBlockFast terminal, IR::LocationDescriptor, bool is_single_step) {
     if (e.conf.HasOptimization(OptimizationFlag::BlockLinking) && !is_single_step) {
+<<<<<<< HEAD
         const auto next_bb = e.GetBasicBlock(terminal.next);
         e.EmitPatchJmp(terminal.next, next_bb ? next_bb->entrypoint : nullptr);
+=======
+        e.AddPatchLocation(terminal.next, EmitX64::PatchKind::Jmp);
+        if (auto next_bb = e.GetBasicBlock(terminal.next)) {
+            e.EmitPatchJmp(terminal.next, next_bb->entrypoint);
+        } else {
+            e.EmitPatchJmp(terminal.next);
+        }
+>>>>>>> eglantine/nx2
     } else {
         e.code.mov(rax, A64::LocationDescriptor{terminal.next}.PC());
         e.code.mov(qword[e.code.ABI_JIT_PTR + offsetof(A64JitState, pc)], rax);

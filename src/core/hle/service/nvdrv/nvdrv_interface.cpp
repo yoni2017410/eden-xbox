@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: Copyright 2026 Eglantine Emulator Project
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 // SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -13,10 +16,14 @@
 #include "core/hle/kernel/k_process.h"
 #include "core/hle/kernel/k_readable_event.h"
 #include "core/hle/service/ipc_helpers.h"
+<<<<<<< HEAD
 #include "core/hle/service/nvdrv/core/nvmap.h"
 #include "core/hle/service/nvdrv/core/syncpoint_manager.h"
 #include "core/hle/service/nvdrv/devices/nvdevice.h"
 #include "core/hle/service/pulse_service.h"
+=======
+#include "core/hle/service/nvdrv/devices/nx2_stub_device.h"
+>>>>>>> eglantine/nx2
 #include "core/hle/service/nvdrv/nvdata.h"
 #include "core/hle/service/nvdrv/nvdrv.h"
 #include "core/hle/service/nvdrv/nvdrv_interface.h"
@@ -39,8 +46,16 @@ void NVDRV::Open(HLERequestContext& ctx) {
 
     const auto& buffer = ctx.ReadBuffer();
     const std::string device_name(Common::StringFromBuffer(buffer));
+    LOG_DEBUG(Service_NVDRV, "device_name={}", device_name);
 
+<<<<<<< HEAD
     if (IsUnbackedDevice(device_name)) {
+=======
+    // Switch 2 lists nvhost-prof-gpu with the other GPU nodes and the CUDA driver (Fire
+    // Emblem's subsdk1) opens it, so only refuse it to Switch 1 callers. Switch 2 opens get
+    // the logged stub device.
+    if (device_name == "/dev/nvhost-prof-gpu" && !Devices::g_nx2_driver) {
+>>>>>>> eglantine/nx2
         rb.Push<DeviceFD>(0);
         rb.PushEnum(NvResult::NotSupported);
 
@@ -185,6 +200,14 @@ void NVDRV::Initialize(HLERequestContext& ctx) {
     auto process = ctx.GetObjectFromHandle<Kernel::KProcess>(process_handle);
     session_id = container.OpenSession(process.GetPointerUnsafe());
 
+    is_initialized = true;
+}
+
+void NVDRV::InitializeForProcess(Kernel::KProcess* process) {
+    if (is_initialized) {
+        return;
+    }
+    session_id = nvdrv->GetContainer().OpenSession(process);
     is_initialized = true;
 }
 

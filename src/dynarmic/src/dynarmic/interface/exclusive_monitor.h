@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: Copyright 2026 Eglantine Emulator Project
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 // SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -131,6 +134,7 @@ private:
 
     static constexpr VAddr RESERVATION_GRANULE_MASK = 0xFFFF'FFFF'FFFF'FFFFull;
     static constexpr VAddr INVALID_EXCLUSIVE_ADDRESS = 0xDEAD'DEAD'DEAD'DEADull;
+<<<<<<< HEAD
     static constexpr size_t MAX_NUM_CPU_CORES = 4; // Sync with src/core/hardware_properties
     /// One cache line per processor: inline exclusive loads write their processor's reservation
     /// every time, and with all of them on one line each load evicted the other cores' copies.
@@ -141,6 +145,12 @@ private:
     std::array<Reservation, MAX_NUM_CPU_CORES> reservations{};
     size_t processor_count;
     alignas(64) SpinLock lock;
+=======
+    static constexpr size_t MAX_NUM_CPU_CORES = 6; // Sync with src/core/hardware_properties
+    boost::container::static_vector<VAddr, MAX_NUM_CPU_CORES> exclusive_addresses;
+    boost::container::static_vector<Vector, MAX_NUM_CPU_CORES> exclusive_values;
+    SpinLock lock;
+>>>>>>> eglantine/nx2
 };
 
 }  // namespace Dynarmic

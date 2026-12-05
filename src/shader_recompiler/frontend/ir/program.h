@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: Copyright 2026 Eglantine Emulator Project
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 // SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
@@ -28,12 +31,16 @@ struct Program {
     u32 shared_memory_size{};
     // Guest semantics, also used by stage linking and depth conversion.
     bool is_geometry_passthrough{};
+<<<<<<< HEAD
     // The guest passthrough has already been expanded into ordinary vertex emission.
     bool geometry_passthrough_lowered{};
 
     [[nodiscard]] bool UsesNativeGeometryPassthrough() const noexcept {
         return is_geometry_passthrough && !geometry_passthrough_lowered;
     }
+=======
+    MeshInfo mesh{};
+>>>>>>> eglantine/nx2
 };
 
 [[nodiscard]] std::string DumpProgram(const Program& program);

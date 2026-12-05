@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: Copyright 2026 Eglantine Emulator Project
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 // SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -65,6 +68,11 @@ public:
     }
     void ReleaseOne() noexcept;
     void ReleaseAll() noexcept;
+    /// True when ReleaseAll would change nothing, as for most of the spill slots most of the time.
+    inline bool IsReleased() const noexcept {
+        return current_references == 0 && is_being_used_count == 0 && !is_scratch && !is_set_last_use &&
+               (total_uses != accumulated_uses || (values.empty() && total_uses == 0 && max_bit_width == 0));
+    }
     constexpr size_t GetMaxBitWidth() const noexcept { return 1 << max_bit_width; }
     void AddValue(HostLoc loc, IR::Inst* inst) noexcept;
     /// Checks if the given instruction is in our values set
@@ -201,8 +209,10 @@ public:
     void ReleaseStackSpace(BlockOfCode& code, const size_t stack_space) noexcept;
 
     inline void EndOfAllocScope() noexcept {
+        // After every IR instruction: skip the locations it left alone.
         for (auto& iter : hostloc_info)
-            iter.ReleaseAll();
+            if (!iter.IsReleased())
+                iter.ReleaseAll();
     }
     inline void AssertNoMoreUses() noexcept {
         ASSERT(std::all_of(hostloc_info.begin(), hostloc_info.end(), [](const auto& i) noexcept { return i.IsEmpty(); }));
