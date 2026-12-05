@@ -1,5 +1,8 @@
 # Brand assets
 
+Berry: the tiles, splash screens and `JadyxLogo.png` (the in-app logo, under its old file name)
+are the Berry art supplied by the fork's owner. The original Jadyx art is credited below.
+
 The Jadyx logo, wordmark, tiles and splash screen are by
 [@dramon8945](https://www.instagram.com/dramon8945/):
 

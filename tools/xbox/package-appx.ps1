@@ -44,7 +44,7 @@ param(
     # Extra boot.cfg lines for diagnosis: "log_filter=*:Info HW.GPU:Debug", "renderer=null".
     [string[]] $BootCfg = @(),
     # Must match Identity/@Publisher in dist/uwp/AppxManifest.xml, character for character.
-    [string] $PublisherCN = "CN=JadyxDev",
+    [string] $PublisherCN = "CN=BerryDev",
     # Mesa's SPIR-V -> DXIL translator for the D3D12 renderer, built by build-spirv-to-dxil.ps1.
     # Without it the renderer still presents, through its CPU fallback.
     [string] $SpirvToDxil = "..\mesa-build\build-uwp\src\microsoft\spirv_to_dxil\spirv_to_dxil.dll",
@@ -229,9 +229,9 @@ if ($mf.Package.Identity.Publisher -ne $PublisherCN) {
     throw "Publisher mismatch: manifest has '$($mf.Package.Identity.Publisher)' but signing with '$PublisherCN'."
 }
 if ($Canary) {
-    $mf.Package.Identity.Name = "Jadyx.Canary"
-    $mf.Package.Properties.DisplayName = "Jadyx Canary"
-    $mf.Package.Applications.Application.VisualElements.DisplayName = "Jadyx Canary"
+    $mf.Package.Identity.Name = "Berry.Canary"
+    $mf.Package.Properties.DisplayName = "Berry Canary"
+    $mf.Package.Applications.Application.VisualElements.DisplayName = "Berry Canary"
     # Its own launch links, so a jadyx: link never asks which of the two apps opens it.
     $mf.Package.Applications.Application.Extensions.Extension.Protocol.Name = "jadyx-canary"
     Write-Host "identity : Jadyx.Canary (installs next to Jadyx, links jadyx-canary:)"
