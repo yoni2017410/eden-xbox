@@ -39,15 +39,12 @@ constexpr u32 SWIZZLE_Y_BITS = 0b011010000;
     return block_height;
 }
 
-/// Unswizzles a block linear texture into linear memory. A nonzero linear_pitch sets the bytes
-/// between output rows (at least the row's bytes); zero packs the rows tightly.
+/// Unswizzles a block linear texture into linear memory. native_tiling selects the Switch 2 GOB
+/// layout. A nonzero linear_pitch sets the bytes between output rows (at least the row's bytes);
+/// zero packs the rows tightly.
 void UnswizzleTexture(std::span<u8> output, std::span<const u8> input, u32 bytes_per_pixel,
                       u32 width, u32 height, u32 depth, u32 block_height, u32 block_depth,
-<<<<<<< HEAD
-                      u32 stride_alignment = 1, u32 linear_pitch = 0);
-=======
-                      u32 stride_alignment = 1, bool native_tiling = false);
->>>>>>> eglantine/nx2
+                      u32 stride_alignment = 1, bool native_tiling = false, u32 linear_pitch = 0);
 
 /// Swizzles linear memory into a block linear texture.
 void SwizzleTexture(std::span<u8> output, std::span<const u8> input, u32 bytes_per_pixel, u32 width,
@@ -61,11 +58,8 @@ std::size_t CalculateSize(bool tiled, u32 bytes_per_pixel, u32 width, u32 height
 /// Copies an untiled subrectangle into a tiled surface, starting at slice origin_z.
 void SwizzleSubrect(std::span<u8> output, std::span<const u8> input, u32 bytes_per_pixel, u32 width,
                     u32 height, u32 depth, u32 origin_x, u32 origin_y, u32 extent_x, u32 extent_y,
-<<<<<<< HEAD
-                    u32 block_height, u32 block_depth, u32 pitch_linear, u32 origin_z = 0);
-=======
-                    u32 block_height, u32 block_depth, u32 pitch_linear, bool native_tiling = false);
->>>>>>> eglantine/nx2
+                    u32 block_height, u32 block_depth, u32 pitch_linear, bool native_tiling = false,
+                    u32 origin_z = 0);
 
 /// Copies a tiled subrectangle into a linear surface.
 void UnswizzleSubrect(std::span<u8> output, std::span<const u8> input, u32 bytes_per_pixel,
