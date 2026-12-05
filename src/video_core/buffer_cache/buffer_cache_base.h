@@ -23,14 +23,10 @@
 #include <numeric>
 #include <optional>
 #include <span>
-<<<<<<< HEAD
 #include <chrono>
 #include <deque>
 #include <unordered_map>
-=======
-#include <unordered_map>
 #include <unordered_set>
->>>>>>> eglantine/nx2
 #include <vector>
 
 #include <boost/container/small_vector.hpp>
@@ -46,19 +42,15 @@
 #include "common/scope_exit.h"
 #include "common/settings.h"
 #include "common/slot_vector.h"
-<<<<<<< HEAD
-#include "video_core/buffer_cache/gpu_page_map.h"
-#include "video_core/buffer_cache/buffer_base.h"
-#include "video_core/buffer_cache/download_shadow.h"
-=======
 #include "common/spin_recursive_mutex.h"
 #include "shader_recompiler/shader_info.h"
+#include "video_core/buffer_cache/gpu_page_map.h"
 #include "video_core/buffer_cache/buffer_base.h"
 #include "video_core/buffer_cache/buffer_dependency_trace.h"
+#include "video_core/buffer_cache/download_shadow.h"
 #include "video_core/buffer_cache/list_copy_demand.h"
 #include "video_core/buffer_cache/list_writer_trace.h"
 #include "video_core/buffer_cache/read_trap_tracker.h"
->>>>>>> eglantine/nx2
 #include "video_core/buffer_cache/virtual_range_cache.h"
 #include "video_core/control/channel_state_cache.h"
 #include "video_core/delayed_destruction_ring.h"
@@ -67,11 +59,8 @@
 #include "video_core/engines/maxwell_3d.h"
 #include "video_core/geometry_hunt.h"
 #include "video_core/memory_manager.h"
-<<<<<<< HEAD
 #include "video_core/readback_trace.h"
-=======
 #include "video_core/nx2_perf.h"
->>>>>>> eglantine/nx2
 #include "video_core/surface.h"
 #include "video_core/texture_cache/types.h"
 
@@ -844,7 +833,6 @@ private:
 
     void UpdateComputeTextureBuffers();
 
-<<<<<<< HEAD
     void MarkWrittenBuffer(ReadbackTrace::WriteOrigin origin, BufferId buffer_id, DAddr device_addr,
                            u32 size, bool needs_sync = false);
 
@@ -855,14 +843,12 @@ private:
     /// geo_hunt: logs the GPU-written bytes of a vertex stream that an older frame's transform
     /// feedback left.
     void GeoStaleFeedbackRange(DAddr device_addr, u64 size);
-=======
     void MarkWrittenBuffer(BufferId buffer_id, DAddr device_addr, u32 size,
                            bool needs_sync = false);
 
     /// Counts a GPU write to the command list pages in the range (invalidating their copies) and,
     /// while collecting, asks for new copies.
     void Nx2NoteListWrite(BufferId buffer_id, DAddr device_addr, u64 size);
->>>>>>> eglantine/nx2
 
     [[nodiscard]] BufferId FindBuffer(DAddr device_addr, u32 size, bool sparse_compatible);
 
@@ -889,7 +875,6 @@ private:
 
     bool SynchronizeBuffer(Buffer& buffer, DAddr device_addr, u32 size);
 
-<<<<<<< HEAD
     /// geo_hunt: checks the clean pages of a bound range against their upload baselines.
     void GeoHuntVerify(DAddr device_addr, u32 size);
     /// geo_hunt: records what an upload copied from guest memory.
@@ -900,7 +885,6 @@ private:
     void GeoAuditPart(Buffer& buffer, BufferId buffer_id, DAddr device_addr, u64 size);
     /// Compares the audits the GPU finished copying.
     void GeoAuditPoll();
-=======
     [[nodiscard]] static bool BindMemoEnabled();
     [[nodiscard]] bool BindMemoHit(const BindMemo& memo, Buffer& buffer, BufferId buffer_id,
                                    DAddr device_addr, u32 size, u32 offset, const char* kind,
@@ -908,7 +892,6 @@ private:
     void BindMemoNote(BindMemo& memo, BufferId buffer_id, DAddr device_addr, u32 size,
                       u64 cpu_epoch_before);
     void BindMemoNoteUsage(BindMemo& memo);
->>>>>>> eglantine/nx2
 
     void UploadMemory(Buffer& buffer, u64 total_size_bytes, u64 largest_copy,
                       std::span<BufferCopy> copies);
@@ -1144,7 +1127,6 @@ private:
     // Async Buffers
     std::deque<std::optional<Async_Buffer>> async_buffers;
     std::deque<boost::container::small_vector<BufferCopy, 4>> pending_downloads;
-<<<<<<< HEAD
     /// For each entry of pending_downloads, its group in download_shadow.
     std::deque<u64> pending_records;
     DownloadShadow download_shadow;
@@ -1152,13 +1134,11 @@ private:
     boost::container::small_vector<std::pair<DAddr, u64>, 16> merge_kept;
     /// Per pending download: ranges a GPU write rewrote after it was recorded, so it is stale there.
     std::deque<Common::RangeSet<DAddr>> superseded_downloads;
-=======
     /// For each entry of pending_downloads: the ranges it still writes to guest memory when its
     /// fence pops. A write to a range after a download was taken removes it from that download
     /// (and every other pending one): its bytes are older than the write.
     std::deque<Common::RangeSet<DAddr>> pending_download_ranges;
     PendingCpuWrites pending_cpu_writes;
->>>>>>> eglantine/nx2
     std::optional<Async_Buffer> current_buffer;
 
     std::deque<Async_Buffer> async_buffers_death_ring;

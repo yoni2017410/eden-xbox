@@ -182,7 +182,7 @@ FormatInfo NativeFormat(PixelFormat format) {
         return info;
     }
     if (VideoCore::Surface::IsPixelFormatASTC(format)) {
-        return AstcFormat(format, Settings::values.astc_recompression.GetValue());
+        return AstcFormat(format, Settings::GetAstcRecompression());
     }
     if (VideoCore::Surface::IsPixelFormatETC2(format)) {
         return Etc2Format(format);
