@@ -9,13 +9,10 @@
 
 #pragma once
 
-<<<<<<< HEAD
 #include <limits>
 #include <optional>
 #include <stdexcept>
-=======
 #include <algorithm>
->>>>>>> eglantine/nx2
 #include <bit>
 #include <cstdlib>
 #include <limits>
@@ -41,7 +38,6 @@
 #include "video_core/nx2_draw_stats.h"
 #include "video_core/nx2_hazard.h"
 #include "video_core/host1x/gpu_device_memory_manager.h"
-<<<<<<< HEAD
 #include "video_core/perf_counters.h"
 #include "video_core/frame_trace.h"
 #include "video_core/readback_trace.h"
@@ -49,10 +45,8 @@
 #include "video_core/texture_cache/formatter.h"
 #include "video_core/texture_cache/gc_policy.h"
 #include "video_core/texture_cache/image_limits.h"
-=======
 #include "video_core/nx2.h"
 #include "video_core/nx2_profile.h"
->>>>>>> eglantine/nx2
 #include "video_core/texture_cache/image_view_base.h"
 #include "video_core/texture_cache/memory_budget.h"
 #include "video_core/texture_cache/samples_helper.h"
@@ -242,7 +236,6 @@ void TextureCache<P>::RunGarbageCollector() {
     const auto Configure = [&](bool allow_aggressive) {
         high_priority_mode = total_used_memory >= expected_memory;
         aggressive_mode = allow_aggressive && total_used_memory >= critical_memory;
-<<<<<<< HEAD
         ticks_to_destroy = aggressive_mode ? 10ULL : high_priority_mode ? 25ULL : 50ULL;
         num_iterations = aggressive_mode ? 40 : (high_priority_mode ? 20 : 10);
         if constexpr (requires { runtime.GetTextureGcPolicy(allow_aggressive); }) {
@@ -264,30 +257,6 @@ void TextureCache<P>::RunGarbageCollector() {
                           &sparse_only](ImageId image_id) {
         if (num_iterations == 0 || (time_budget_us != 0 &&
             std::chrono::steady_clock::now() - gc_start >= std::chrono::microseconds{time_budget_us})) {
-=======
-        const u64 idle_age = native_thresholds_applied ? NativeTextureCacheIdleAge() : u64{50};
-        ticks_to_destroy =
-            TextureCacheCollectionAge(high_priority_mode, aggressive_mode, idle_age);
-        // EDEN_NX2_TC_MIN_AGE=<frames>: never evict images used more recently (thrash tests).
-        static const u64 min_age = [] {
-            const char* value = std::getenv("EDEN_NX2_TC_MIN_AGE");
-            return value != nullptr ? std::strtoull(value, nullptr, 10) : 0ULL;
-        }();
-        ticks_to_destroy = (std::max)(ticks_to_destroy, min_age);
-        // EDEN_NX2_TC_GC_ITERATIONS=<n>: images a normal pass may delete (10). Ocarina of Time
-        // makes ~11 render targets a frame at shifting offsets of a transient heap while the
-        // view moves: 10 a frame never kept up, memory grew until the collector thrashed.
-        static const size_t normal_iterations = [] {
-            const char* value = std::getenv("EDEN_NX2_TC_GC_ITERATIONS");
-            return value != nullptr ? static_cast<size_t>(std::strtoull(value, nullptr, 10))
-                                    : size_t{10};
-        }();
-        num_iterations = aggressive_mode ? 40 : (high_priority_mode ? 20 : normal_iterations);
-    };
-    const auto Cleanup = [this, &num_iterations, &high_priority_mode, &aggressive_mode,
-                          &evict_old_costly](ImageId image_id) {
-        if (num_iterations == 0) {
->>>>>>> eglantine/nx2
             return true;
         }
         if constexpr (requires(const Image& image) { runtime.InSparseHeap(image); }) {
@@ -304,7 +273,6 @@ void TextureCache<P>::RunGarbageCollector() {
         if (True(image.flags & ImageFlagBits::IsDecoding)) {
             return false;
         }
-<<<<<<< HEAD
         const bool must_download = IsDownloadable(image) && False(image.flags & ImageFlagBits::BadOverlap);
         if ((!aggressive_mode && True(image.flags & ImageFlagBits::CostlyLoad)) ||
             (!high_priority_mode && !sparse_only && must_download)) {
@@ -314,23 +282,6 @@ void TextureCache<P>::RunGarbageCollector() {
         if (must_download && downloads_left == 0) {
             ++diag_gc[2];
             return false;
-=======
-        const bool must_download =
-            IsDownloadable(image) && False(image.flags & ImageFlagBits::BadOverlap);
-        if ((!aggressive_mode && !evict_old_costly &&
-             True(image.flags & ImageFlagBits::CostlyLoad)) ||
-            (!high_priority_mode && must_download)) {
-            return false;
-        }
-        if (must_download) {
-            auto map = runtime.DownloadStagingBuffer(image.unswizzled_size_bytes);
-            const auto copies = FullDownloadCopies(image.info);
-            image.DownloadMemory(map, copies);
-            runtime.Finish();
-            SwizzleImage(*gpu_memory, image.gpu_addr, image.info, copies, map.mapped_span,
-                         swizzle_data_buffer);
-            ++gc_download_deletes;
->>>>>>> eglantine/nx2
         }
         if (!count_kept) --num_iterations;
         ++diag_gc[0];
@@ -342,7 +293,7 @@ void TextureCache<P>::RunGarbageCollector() {
                                         image.unswizzled_size_bytes, image.gpu_addr);
             VideoCore::FrameTrace::Mark(VideoCore::FrameTrace::Event::TextureGcImageFormat,
                                         static_cast<u64>(image.info.format), image.gpu_addr);
-            const auto copies = FixSmallVectorADL(FullDownloadCopies(image.info));
+            const auto copies = FullDownloadCopies(image.info);
             if constexpr (requires(typename P::AsyncBuffer& map) {
                 runtime.PrepareGcDownload(image, copies, map);
                 runtime.CompleteGcDownload(image);
@@ -375,13 +326,10 @@ void TextureCache<P>::RunGarbageCollector() {
         if (True(image.flags & ImageFlagBits::Tracked)) {
             UntrackImage(image, image_id);
         }
-<<<<<<< HEAD
         gc_evicted_at[image.gpu_addr] = frame_tick;
         NoteImageDeleted(image, must_download ? ImageDeleteReason::EvictedWithDownload
                                               : ImageDeleteReason::Evicted);
-=======
         ++(True(image.flags & ImageFlagBits::CostlyLoad) ? gc_costly_deletes : gc_deletes);
->>>>>>> eglantine/nx2
         UnregisterImage(image_id);
         DeleteImage(image_id, image.scale_tick > frame_tick + 5);
         if (!backend_policy && aggressive_mode && total_used_memory < critical_memory) {
@@ -448,7 +396,6 @@ void TextureCache<P>::RunGarbageCollector() {
         }
     };
     Configure(false);
-<<<<<<< HEAD
     if constexpr (requires { runtime.HasSparseHeaps(); }) {
         // Over the cap, the idle images in mostly free heaps go first, render targets too: the
         // oldest-first walk spread its evictions over every heap and emptied none of them.
@@ -472,49 +419,10 @@ void TextureCache<P>::RunGarbageCollector() {
         Configure(true);
         if (aggressive_mode && frame_tick >= ticks_to_destroy)
             lru_cache.ForEachItemBelow(frame_tick - ticks_to_destroy, Cleanup);
-=======
-    // EDEN_NX2_TC_STALE_AGE=<frames>: images newer images partly overwrote (BadOverlap: never
-    // downloaded, their bytes belong to the newer ones) are collected once idle this long, before
-    // the age-based pass, up to 64 a frame. Off by default.
-    static const u64 stale_age = [] {
-        const char* value = std::getenv("EDEN_NX2_TC_STALE_AGE");
-        return value != nullptr ? std::strtoull(value, nullptr, 10) : 0ULL;
-    }();
-    if (stale_age != 0 && frame_tick > stale_age) {
-        const size_t saved_iterations = num_iterations;
-        num_iterations = 64;
-        lru_cache.ForEachItemBelow(frame_tick - stale_age, [&](ImageId image_id) {
-            const ImageBase& image = slot_images[image_id];
-            if (False(image.flags & ImageFlagBits::BadOverlap) ||
-                True(image.flags & ImageFlagBits::CostlyLoad)) {
-                return false;
-            }
-            const u64 before = gc_deletes;
-            const bool stop = Cleanup(image_id);
-            stale_deletes += gc_deletes - before;
-            return stop;
-        });
-        num_iterations = saved_iterations;
-    }
-    static const u64 old_age = [] {
-        const char* value = std::getenv("EDEN_NX2_TC_OLD_AGE");
-        return value != nullptr ? std::strtoull(value, nullptr, 10) : 1800ULL;
-    }();
-    if (high_priority_mode && old_age != 0 && frame_tick > old_age) {
-        evict_old_costly = true;
-        lru_cache.ForEachItemBelow(frame_tick - old_age, Cleanup);
-        evict_old_costly = false;
-    }
-    Collect();
-    if (total_used_memory >= critical_memory) {
-        Configure(true);
-        Collect();
->>>>>>> eglantine/nx2
     }
 }
 
 template <class P>
-<<<<<<< HEAD
 void TextureCache<P>::CompactSparseHeaps() {
     if constexpr (requires(Image& image) { runtime.RelocateImage(image); }) {
         // What the sparse pass kept there (in use, or costly to load) moves instead, so the
@@ -532,7 +440,10 @@ void TextureCache<P>::CompactSparseHeaps() {
             budget = bytes >= budget ? 0 : budget - bytes;
             return budget == 0;
         });
-=======
+    }
+}
+
+template <class P>
 void TextureCache<P>::ApplyThresholdOverrides(bool log) {
     // Past what a frame needs, more device memory only keeps the textures of earlier scenes
     // (title 1 filled 6.7 GB of an 8 GB card and draws its races in ~5 GB), so collect from
@@ -589,7 +500,6 @@ void TextureCache<P>::ApplyThresholdOverrides(bool log) {
         LOG_INFO(HW_GPU,
                  "Texture cache thresholds: expected {} MiB, critical {} MiB, minimum {} MiB",
                  expected_memory >> 20, critical_memory >> 20, minimum_memory >> 20);
->>>>>>> eglantine/nx2
     }
 }
 
@@ -907,7 +817,6 @@ void TextureCache<P>::TickFrame() {
     sentenced_image_view.Tick();
     TickAsyncDecode();
     TickAsyncUnswizzle();
-<<<<<<< HEAD
     static auto last_diag = std::chrono::steady_clock::now();
     if (const auto now = std::chrono::steady_clock::now(); now - last_diag >= std::chrono::seconds(2)) {
         last_diag = now;
@@ -923,13 +832,12 @@ void TextureCache<P>::TickFrame() {
                  diag_gc[3], diag_sparse_evicted, GC_RELOAD_WINDOW, diag_reload[0], diag_reload[1] >> 20,
                  total_used_memory >> 20, expected_memory >> 20, critical_memory >> 20,
                  slot_images.size());
-=======
+    }
     if (frame_tick % 600 == 0 && !uploaded_ranges.empty()) {
         for (const auto& [address, size] : uploaded_ranges) {
             device_memory.HintCold(address, size);
         }
         uploaded_ranges.clear();
->>>>>>> eglantine/nx2
     }
 
     runtime.TickFrame();
@@ -1370,21 +1278,12 @@ void TextureCache<P>::UpdateRenderTargets(bool is_clear) {
     clearing_render_targets = is_clear;
     auto& flags = maxwell3d->dirty.flags;
     if (!flags[Dirty::RenderTargets]) {
-<<<<<<< HEAD
         if (!is_clear && rt_prepared_valid && rt_prepared_epoch == binding_epoch &&
             rt_prepared_frame == frame_tick && rt_prepared_engine == maxwell3d) {
             VideoCore::Perf::AddDetailed(VideoCore::Perf::Counter::RenderTargetEarlyOuts, 1);
             return;
-        }
-        for (size_t index = 0; index < NUM_RT; ++index) {
-            ImageViewId& color_buffer_id = render_targets.color_buffer_ids[index];
-            PrepareImageView(color_buffer_id, true, is_clear && IsFullClear(color_buffer_id));
-        }
-        const ImageViewId depth_buffer_id = render_targets.depth_buffer_id;
-        PrepareImageView(depth_buffer_id, true, is_clear && IsFullClear(depth_buffer_id));
-        RecordPreparedRenderTargets();
-=======
         if (rt_active_mask == 0) {
+            RecordPreparedRenderTargets();
             return;
         }
         for (u32 mask = rt_active_mask & ((1u << NUM_RT) - 1); mask != 0; mask &= mask - 1) {
@@ -1396,7 +1295,7 @@ void TextureCache<P>::UpdateRenderTargets(bool is_clear) {
             PrepareImage(rt_depth_image_id, true,
                          is_clear && IsFullClear(render_targets.depth_buffer_id));
         }
->>>>>>> eglantine/nx2
+        RecordPreparedRenderTargets();
         return;
     }
 
@@ -1561,7 +1460,6 @@ ImageViewId TextureCache<P>::VisitImageView(u32 index, bool compute) {
         if (IsValidEntry(*gpu_memory, descriptor)) {
             const auto [pair, is_new_tc] = channel_state->image_views.try_emplace(descriptor);
             if (is_new_tc) {
-<<<<<<< HEAD
                 if (static_cast<u32>(descriptor.format.Value()) == 0) {
                     // The format lookup only reports "format=0": name the descriptor behind it.
                     LOG_WARNING(HW_GPU,
@@ -1575,13 +1473,10 @@ ImageViewId TextureCache<P>::VisitImageView(u32 index, bool compute) {
                                 descriptor.raw[3]);
                 }
                 pair->second = CreateImageView(descriptor);
-=======
-                pair->second = CreateImageView(descriptor);
                 if (pair->second != NULL_IMAGE_VIEW_ID) {
                     image_view_descriptors[pair->second].emplace_back(current_channel_id,
                                                                       descriptor);
                 }
->>>>>>> eglantine/nx2
             }
             PrepareImageView(pair->second, false, false);
             table.bound_ids[index] = pair->second;
@@ -1616,8 +1511,6 @@ FramebufferId TextureCache<P>::GetFramebufferId(const RenderTargets& key) {
 template <class P>
 void TextureCache<P>::WriteMemory(DAddr cpu_addr, size_t size) {
     ForEachImageInRegion(cpu_addr, size, [this, cpu_addr, size](ImageId image_id, Image& image) {
-<<<<<<< HEAD
-=======
         if (True(image.flags & ImageFlagBits::UnwrittenSparse)) {
             // Written at last: a backed image replaces it where it is used next.
             image.flags |= ImageFlagBits::CpuModified | ImageFlagBits::Remapped;
@@ -1633,7 +1526,6 @@ void TextureCache<P>::WriteMemory(DAddr cpu_addr, size_t size) {
             MarkLayersWritten(image, image_id, cpu_addr, size);
             return;
         }
->>>>>>> eglantine/nx2
         if (True(image.flags & ImageFlagBits::CpuModified)) {
             return;
         }
@@ -1693,7 +1585,6 @@ void TextureCache<P>::DownloadMemory(DAddr cpu_addr, size_t size, bool modified_
     std::ranges::sort(images, [this](ImageId lhs, ImageId rhs) {
         return slot_images[lhs].modification_tick < slot_images[rhs].modification_tick;
     });
-<<<<<<< HEAD
     if constexpr (requires { runtime.ReleaseCheckpointStaging(); }) {
         if (modified_only) {
             // A Pulse capture: one readback, the size of the largest image, serves every image in
@@ -1708,7 +1599,7 @@ void TextureCache<P>::DownloadMemory(DAddr cpu_addr, size_t size, bool modified_
             auto map = runtime.DownloadStagingBuffer(largest);
             for (const ImageId image_id : images) {
                 Image& image = slot_images[image_id];
-                const auto copies = FixSmallVectorADL(FullDownloadCopies(image.info));
+                const auto copies = FullDownloadCopies(image.info);
                 image.DownloadMemory(map, copies);
                 runtime.Finish();
                 const VideoCommon::GeoHunt::WriterScope geo_writer{VideoCommon::GeoHunt::Writer::TextureDownload};
@@ -1722,7 +1613,6 @@ void TextureCache<P>::DownloadMemory(DAddr cpu_addr, size_t size, bool modified_
             return;
         }
     }
-=======
     // Record the copies of a batch, wait for the GPU once, then swizzle in modification order
     // (the copies only read, so they do not depend on each other). A batch is capped so the
     // staging memory held at once stays bounded.
@@ -1749,7 +1639,6 @@ void TextureCache<P>::DownloadMemory(DAddr cpu_addr, size_t size, bool modified_
         pending.clear();
         pending_bytes = 0;
     };
->>>>>>> eglantine/nx2
     for (const ImageId image_id : images) {
         Image& image = slot_images[image_id];
         if (!pending.empty() && pending_bytes + image.unswizzled_size_bytes > MaxBatchBytes) {
@@ -1758,16 +1647,10 @@ void TextureCache<P>::DownloadMemory(DAddr cpu_addr, size_t size, bool modified_
         auto map = runtime.DownloadStagingBuffer(image.unswizzled_size_bytes);
         auto copies = FullDownloadCopies(image.info);
         image.DownloadMemory(map, copies);
-<<<<<<< HEAD
-        runtime.Finish();
-        const VideoCommon::GeoHunt::WriterScope geo_writer{VideoCommon::GeoHunt::Writer::TextureDownload};
-        SwizzleImage(*gpu_memory, image.gpu_addr, image.info, copies, map.mapped_span,
-                     swizzle_data_buffer);
-        ReadbackTrace::Log("image sync", image.cpu_addr, image.unswizzled_size_bytes,
-                           map.mapped_span.first(image.unswizzled_size_bytes),
-                           static_cast<u32>(image.info.format), image.info.size.width,
-                           image.info.size.height);
+        pending_bytes += image.unswizzled_size_bytes;
+        pending.push_back(Pending{image_id, map, std::move(copies)});
     }
+    flush_pending();
 }
 
 template <class P>
@@ -1799,7 +1682,7 @@ void TextureCache<P>::ValidateCheckpointMemory(
         if (buffer_overlap && buffer_overlap(image->cpu_addr, image->guest_size_bytes)) {
             throw std::runtime_error("Pulse: authoritative texture overlaps a cached buffer");
         }
-        const auto copies = FixSmallVectorADL(FullDownloadCopies(image->info));
+        const auto copies = FullDownloadCopies(image->info);
         if (!runtime.CanCheckpointImage(*image, copies)) {
             throw std::runtime_error("Pulse: texture exceeds bounded readback support");
         }
@@ -1827,7 +1710,7 @@ void TextureCache<P>::DownloadCheckpointMemory() requires HAS_CHECKPOINT_READBAC
     Common::ScratchBuffer<u8> scratch;
     for (const auto id : dirty) {
         auto& image = slot_images[id];
-        const auto copies = FixSmallVectorADL(FullDownloadCopies(image.info));
+        const auto copies = FullDownloadCopies(image.info);
         const auto bytes = runtime.ReadCheckpointImage(image, copies);
         const VideoCommon::GeoHunt::WriterScope geo_writer{VideoCommon::GeoHunt::Writer::TextureCheckpoint};
         SwizzleImage(CheckpointMemoryForImage(image), image.gpu_addr, image.info, copies, bytes,
@@ -1837,12 +1720,7 @@ void TextureCache<P>::DownloadCheckpointMemory() requires HAS_CHECKPOINT_READBAC
         image.flags &= ~ImageFlagBits::GpuModified;
         ++binding_epoch;
         runtime.CompleteGcDownload(image);
-=======
-        pending_bytes += image.unswizzled_size_bytes;
-        pending.push_back(Pending{image_id, map, std::move(copies)});
->>>>>>> eglantine/nx2
     }
-    flush_pending();
 }
 
 template <class P>
@@ -1893,13 +1771,11 @@ void TextureCache<P>::UnmapGPUMemory(size_t as_id, GPUVAddr gpu_addr, size_t siz
                             [&](ImageId id, Image&) { deleted_images.push_back(id); });
     for (const ImageId id : deleted_images) {
         Image& image = slot_images[id];
-<<<<<<< HEAD
         if (FullCapture::Active()) {
             FullCapture::Event("tc_gpu_unmap", fmt::format(
                 "{{\"gpu\":{},\"unmap_gpu\":{},\"size\":{},\"flags\":{}}}", image.gpu_addr,
                 gpu_addr, size, static_cast<u32>(image.flags)));
         }
-=======
         if (True(image.flags & ImageFlagBits::Unbacked) &&
             False(image.flags & (ImageFlagBits::SparseLayers | ImageFlagBits::UnwrittenSparse))) {
             continue;
@@ -1910,7 +1786,6 @@ void TextureCache<P>::UnmapGPUMemory(size_t as_id, GPUVAddr gpu_addr, size_t siz
             continue;
         }
         image.cpu_modification_tick = ++modification_tick;
->>>>>>> eglantine/nx2
         if (False(image.flags & ImageFlagBits::CpuModified)) {
             image.flags |= ImageFlagBits::CpuModified;
             ++binding_epoch;
@@ -2519,18 +2394,8 @@ void TextureCache<P>::PopAsyncFlushes() {
                 download_buffer.offset -= Common::AlignUp(image.unswizzled_size_bytes, 64);
                 std::span<u8> download_span =
                     download_buffer.mapped_span.subspan(download_buffer.offset);
-<<<<<<< HEAD
-                const VideoCommon::GeoHunt::WriterScope geo_writer{VideoCommon::GeoHunt::Writer::TextureDownload};
-                SwizzleImage(*gpu_memory, image.gpu_addr, image.info, copies, download_span, swizzle_data_buffer);
-                ReadbackTrace::Log("image async", image.cpu_addr, image.unswizzled_size_bytes,
-                                   download_span.first((std::min<size_t>)(
-                                       download_span.size(), image.unswizzled_size_bytes)),
-                                   static_cast<u32>(image.info.format), image.info.size.width,
-                                   image.info.size.height);
-=======
                 SwizzleImage(*gpu_memory, image.gpu_addr, image.info, copies, download_span,
                              swizzle_data_buffer);
->>>>>>> eglantine/nx2
             } else {
                 const BufferDownload& buffer_info = slot_buffer_downloads[download_info.object_id];
                 std::span<u8> download_span =
@@ -2580,17 +2445,10 @@ void TextureCache<P>::PopAsyncFlushes() {
             if (!download_info.is_swizzle) {
                 continue;
             }
-<<<<<<< HEAD
-            const ImageBase& image = slot_images[download_info.object_id];
-            const auto copies = FixSmallVectorADL(FullDownloadCopies(image.info));
-            const VideoCommon::GeoHunt::WriterScope geo_writer{VideoCommon::GeoHunt::Writer::TextureDownload};
-            SwizzleImage(*gpu_memory, image.gpu_addr, image.info, copies, download_span, swizzle_data_buffer);
-=======
             const ImageBase& image = download_info.GetImage(slot_images);
             const auto copies = FullDownloadCopies(image.info);
             SwizzleImage(*gpu_memory, image.gpu_addr, image.info, copies, download_span,
                          swizzle_data_buffer);
->>>>>>> eglantine/nx2
             download_map.offset += image.unswizzled_size_bytes;
             download_span = download_span.subspan(image.unswizzled_size_bytes);
         }
@@ -2802,22 +2660,6 @@ void TextureCache<P>::RefreshContents(Image& image, ImageId image_id) {
         QueueAsyncUnswizzle(image, image_id);
         return;
     }
-<<<<<<< HEAD
-    VideoCore::Perf::LapTimer timer;
-    auto staging = [&] {
-        const VideoCore::FrameTrace::ScopedSpan span{
-            VideoCore::FrameTrace::Event::TextureUploadStaging, image.gpu_addr};
-        size_t size = MapSizeBytes(image);
-        if constexpr (requires { runtime.UploadRowLayout(); }) {
-            if (False(image.flags & (ImageFlagBits::AcceleratedUpload | ImageFlagBits::Converted))) {
-                size = CalculateHostUnswizzledSizeBytes(image.info, runtime.UploadRowLayout());
-            }
-        }
-        return runtime.UploadStagingBuffer(size);
-    }();
-    timer.Lap(VideoCore::Perf::Counter::TextureCacheStagingNs);
-    UploadImageContents(image, staging);
-=======
     ++images_uploaded;
     uploaded_bytes += image.guest_size_bytes;
     largest_upload = (std::max<u64>)(largest_upload, image.guest_size_bytes);
@@ -2832,7 +2674,20 @@ void TextureCache<P>::RefreshContents(Image& image, ImageId image_id) {
     if (gpu_uploaded) {
         runtime.InsertUploadMemoryBarrier();
     } else if (!UploadInChunks(image)) {
-        auto staging = runtime.UploadStagingBuffer(MapSizeBytes(image));
+        VideoCore::Perf::LapTimer timer;
+        auto staging = [&] {
+            const VideoCore::FrameTrace::ScopedSpan span{
+                VideoCore::FrameTrace::Event::TextureUploadStaging, image.gpu_addr};
+            size_t size = MapSizeBytes(image);
+            if constexpr (requires { runtime.UploadRowLayout(); }) {
+                if (False(image.flags &
+                          (ImageFlagBits::AcceleratedUpload | ImageFlagBits::Converted))) {
+                    size = CalculateHostUnswizzledSizeBytes(image.info, runtime.UploadRowLayout());
+                }
+            }
+            return runtime.UploadStagingBuffer(size);
+        }();
+        timer.Lap(VideoCore::Perf::Counter::TextureCacheStagingNs);
         UploadImageContents(image, staging);
         runtime.InsertUploadMemoryBarrier();
     }
@@ -2855,6 +2710,11 @@ void TextureCache<P>::RefreshContents(Image& image, ImageId image_id) {
 
 template <class P>
 bool TextureCache<P>::UploadInChunks(Image& image) {
+    if constexpr (requires { runtime.UploadRowLayout(); }) {
+        // The backend stages rows padded to its copy pitch (UploadRowLayout); the row plans
+        // below pack them tightly.
+        return false;
+    }
     // A whole upload of a very large image needs a staging buffer of its full size (rounded up to
     // a power of two: 1 GiB for 600 MiB of data), which can fail when memory is tight.
     constexpr u64 min_size = 64_MiB;
@@ -2883,7 +2743,6 @@ bool TextureCache<P>::UploadInChunks(Image& image) {
         ExecuteUnswizzlePlan(*gpu_memory, plan, staging.mapped_span);
         image.UploadMemory(staging, plan.copies);
     }
->>>>>>> eglantine/nx2
     runtime.InsertUploadMemoryBarrier();
     return true;
 }
@@ -3204,14 +3063,11 @@ void TextureCache<P>::UploadImageContents(Image& image, StagingBuffer& staging) 
         return;
     }
     if (True(image.flags & ImageFlagBits::AcceleratedUpload)) {
-<<<<<<< HEAD
         VideoCore::Perf::LapTimer timer;
         VideoCore::FrameTrace::ScopedSpan trace_read{
             VideoCore::FrameTrace::Event::TextureUploadRead, gpu_addr};
-=======
         VideoCommon::Nx2Hazard::CountRead(VideoCommon::Nx2Hazard::Site::TextureUpload,
                                           mapped_span.size_bytes());
->>>>>>> eglantine/nx2
         gpu_memory->ReadBlock(gpu_addr, mapped_span.data(), mapped_span.size_bytes(),
                               VideoCommon::CacheType::NoTextureCache);
         trace_read.Finish();
@@ -3219,7 +3075,7 @@ void TextureCache<P>::UploadImageContents(Image& image, StagingBuffer& staging) 
         const auto uploads = FullUploadSwizzles(image.info);
         VideoCore::FrameTrace::ScopedSpan trace_backend{
             VideoCore::FrameTrace::Event::TextureUploadBackend, gpu_addr};
-        runtime.AccelerateImageUpload(image, staging, FixSmallVectorADL(uploads), 0, 0);
+        runtime.AccelerateImageUpload(image, staging, uploads, 0, 0);
         timer.Lap(VideoCore::Perf::Counter::TextureCacheBackendUploadNs);
         return;
     }
@@ -3234,8 +3090,7 @@ void TextureCache<P>::UploadImageContents(Image& image, StagingBuffer& staging) 
         VideoCore::FrameTrace::ScopedSpan trace_unswizzle{
             VideoCore::FrameTrace::Event::TextureUploadUnswizzle, gpu_addr};
         unswizzle_data_buffer.resize_destructive(image.unswizzled_size_bytes);
-<<<<<<< HEAD
-        auto copies = FixSmallVectorADL(UnswizzleImage(*gpu_memory, gpu_addr, image.info, swizzle_data, unswizzle_data_buffer));
+        auto copies = UnswizzleImage(*gpu_memory, gpu_addr, image.info, swizzle_data, unswizzle_data_buffer);
         trace_unswizzle.Finish();
         if constexpr (requires { image.PreserveGuestBlocks(unswizzle_data_buffer, copies); }) {
             image.PreserveGuestBlocks(unswizzle_data_buffer, copies);
@@ -3260,20 +3115,11 @@ void TextureCache<P>::UploadImageContents(Image& image, StagingBuffer& staging) 
         if constexpr (requires { runtime.UploadRowLayout(); }) {
             host_layout = runtime.UploadRowLayout();
         }
-        const auto copies = FixSmallVectorADL(UnswizzleImage(*gpu_memory, gpu_addr, image.info, swizzle_data, mapped_span, host_layout));
+        const auto copies = UnswizzleImage(*gpu_memory, gpu_addr, image.info, swizzle_data, mapped_span, host_layout);
         trace_unswizzle.Finish();
         timer.Lap(VideoCore::Perf::Counter::TextureCacheUnswizzleNs);
         const VideoCore::FrameTrace::ScopedSpan trace_backend{
             VideoCore::FrameTrace::Event::TextureUploadBackend, gpu_addr};
-=======
-        auto copies =
-            UnswizzleImage(*gpu_memory, gpu_addr, image.info, swizzle_data, unswizzle_data_buffer);
-        ConvertImage(unswizzle_data_buffer, image.info, mapped_span, copies);
-        image.UploadMemory(staging, copies);
-    } else {
-        const auto copies =
-            UnswizzleImage(*gpu_memory, gpu_addr, image.info, swizzle_data, mapped_span);
->>>>>>> eglantine/nx2
         image.UploadMemory(staging, copies);
     }
     timer.Lap(VideoCore::Perf::Counter::TextureCacheBackendUploadNs);
@@ -3335,11 +3181,8 @@ ImageId TextureCache<P>::FindOrInsertImage(const ImageInfo& info, GPUVAddr gpu_a
 template <class P>
 ImageId TextureCache<P>::FindImage(const ImageInfo& info, GPUVAddr gpu_addr,
                                    RelaxedOptions options) {
-<<<<<<< HEAD
     VideoCore::Perf::ScopedNsTimer timer{VideoCore::Perf::Counter::TextureCacheFindNs};
     VideoCore::Perf::AddDetailed(VideoCore::Perf::Counter::TextureCacheFinds, 1);
-    std::optional<DAddr> cpu_addr = gpu_memory->GpuToCpuAddress(gpu_addr);
-=======
     static const bool native_stride = [] {
         const char* value = std::getenv("EDEN_NX2_TC_NATIVE_STRIDE");
         return value != nullptr && value[0] == '1';
@@ -3348,7 +3191,6 @@ ImageId TextureCache<P>::FindImage(const ImageInfo& info, GPUVAddr gpu_addr,
         options |= RelaxedOptions::SingleLayerStride;
     }
     const std::optional<DAddr> cpu_addr = ImageCpuAddress(gpu_addr, CalculateGuestSizeInBytes(info));
->>>>>>> eglantine/nx2
     if (!cpu_addr) {
         return ImageId{};
     }
@@ -3529,18 +3371,11 @@ void TextureCache<P>::QueueAsyncDecode(Image& image, ImageId image_id) {
     async_decodes.push_back(std::move(decode));
 
     std::vector<u8> local_unswizzle_data_buffer(image.unswizzled_size_bytes, 0);
-<<<<<<< HEAD
     Tegra::Memory::GpuGuestMemory<u8, Tegra::Memory::GuestMemoryFlags::UnsafeRead> swizzle_data(*gpu_memory, image.gpu_addr, image.guest_size_bytes, &swizzle_data_buffer);
     auto copies = UnswizzleImage(*gpu_memory, image.gpu_addr, image.info, swizzle_data, local_unswizzle_data_buffer);
     if constexpr (requires { image.PreserveGuestBlocks(local_unswizzle_data_buffer, copies); }) {
         image.PreserveGuestBlocks(local_unswizzle_data_buffer, copies);
     }
-=======
-    Tegra::Memory::GpuGuestMemory<u8, Tegra::Memory::GuestMemoryFlags::UnsafeRead> swizzle_data(
-        *gpu_memory, image.gpu_addr, image.guest_size_bytes, &swizzle_data_buffer);
-    auto copies = UnswizzleImage(*gpu_memory, image.gpu_addr, image.info, swizzle_data,
-                                 local_unswizzle_data_buffer);
->>>>>>> eglantine/nx2
     const size_t out_size = MapSizeBytes(image);
     if (False(image.flags & ImageFlagBits::ZeroFilled)) {
         // Until the decode lands (a second or more while title 1 streams ~40 textures a second)
@@ -3744,20 +3579,16 @@ std::optional<DAddr> TextureCache<P>::ImageCpuAddress(GPUVAddr gpu_addr, size_t 
 template <class P>
 ImageId TextureCache<P>::InsertImage(const ImageInfo& info, GPUVAddr gpu_addr,
                                      RelaxedOptions options) {
-<<<<<<< HEAD
     VideoCore::Perf::ScopedNsTimer timer{VideoCore::Perf::Counter::TextureCacheInsertNs};
     VideoCore::Perf::AddDetailed(VideoCore::Perf::Counter::TextureCacheInserts, 1);
     if (!IsCreatableImage(info, gpu_addr)) {
         return ImageId{};
     }
-    std::optional<DAddr> cpu_addr = gpu_memory->GpuToCpuAddress(gpu_addr);
-=======
     if (debug_stats) {
         ++created_addresses[gpu_addr];
         creations_at_existing_address += image_allocs_table.contains(gpu_addr);
     }
     std::optional<DAddr> cpu_addr = ImageCpuAddress(gpu_addr, CalculateGuestSizeInBytes(info));
->>>>>>> eglantine/nx2
     if (!cpu_addr) {
         const DAddr fake_addr = ~(1ULL << 40ULL) + virtual_invalid_space;
         virtual_invalid_space += Common::AlignUp(CalculateGuestSizeInBytes(info), 32);
@@ -3785,7 +3616,6 @@ ImageId TextureCache<P>::InsertImage(const ImageInfo& info, GPUVAddr gpu_addr,
 }
 
 template <class P>
-<<<<<<< HEAD
 bool TextureCache<P>::IsCreatableImage(const ImageInfo& info, GPUVAddr gpu_addr) {
     const auto [samples_x, samples_y] = SamplesLog2(static_cast<int>(info.num_samples));
     const ImageExtentRequest request{
@@ -3844,12 +3674,9 @@ bool TextureCache<P>::IsSupersededOverlap(const ImageBase& old) const {
 }
 
 template <class P>
-ImageId TextureCache<P>::JoinImages(const ImageInfo& info, GPUVAddr gpu_addr, DAddr cpu_addr) {
-    VideoCore::Perf::LapTimer phase_timer;
-=======
 ImageId TextureCache<P>::JoinImages(const ImageInfo& info, GPUVAddr gpu_addr, DAddr cpu_addr,
                                    RelaxedOptions options) {
->>>>>>> eglantine/nx2
+    VideoCore::Perf::LapTimer phase_timer;
     ImageInfo new_info = info;
     const size_t size_bytes = CalculateGuestSizeInBytes(new_info);
     const bool broken_views = runtime.HasBrokenTextureViewFormats();
@@ -3978,13 +3805,12 @@ ImageId TextureCache<P>::JoinImages(const ImageInfo& info, GPUVAddr gpu_addr, DA
         }
     }
 
-<<<<<<< HEAD
     if (WantsOpaqueAstcScan(new_info)) {
         // The format is fixed now: ASTC without alpha becomes BC1, half of BC3.
         Tegra::Memory::GpuGuestMemory<u8, Tegra::Memory::GuestMemoryFlags::UnsafeRead> blocks(
             *gpu_memory, gpu_addr, CalculateGuestSizeInBytes(new_info), &swizzle_data_buffer);
         DetectOpaqueAstc(new_info, std::span<const u8>{blocks.data(), blocks.size()});
-=======
+    }
     if constexpr (requires { runtime.UseOpaqueAstcFormat(); }) {
         // Opaque ASTC goes to BC1 rather than BC3 when it is re-compressed (the Vulkan runtime
         // decides). The guest data is already there when an image is first used.
@@ -3998,7 +3824,6 @@ ImageId TextureCache<P>::JoinImages(const ImageInfo& info, GPUVAddr gpu_addr, DA
                 ++(new_info.astc_opaque ? astc_opaque_images : astc_alpha_images);
             }
         }
->>>>>>> eglantine/nx2
     }
     const ImageId new_image_id = slot_images.insert(runtime, new_info, gpu_addr, cpu_addr);
     phase_timer.Lap(VideoCore::Perf::Counter::TextureCacheImageCreateNs);
@@ -4065,7 +3890,6 @@ ImageId TextureCache<P>::JoinImages(const ImageInfo& info, GPUVAddr gpu_addr, DA
     }
 
     new_image.allocation_tick = frame_tick;
-<<<<<<< HEAD
     NoteImageCreated(new_image);
     if (const auto evicted = gc_evicted_at.find(new_image.gpu_addr); evicted != gc_evicted_at.end()) {
         if (frame_tick <= evicted->second + GC_RELOAD_WINDOW) {
@@ -4073,7 +3897,7 @@ ImageId TextureCache<P>::JoinImages(const ImageInfo& info, GPUVAddr gpu_addr, DA
             diag_reload[1] += new_image.guest_size_bytes;
         }
         gc_evicted_at.erase(evicted);
-=======
+    }
     {
         // Which shapes are being created (periodic log): format, type, levels, layers, size.
         const u64 key = (u64{static_cast<u32>(new_info.format)} << 56) |
@@ -4088,7 +3912,6 @@ ImageId TextureCache<P>::JoinImages(const ImageInfo& info, GPUVAddr gpu_addr, DA
             shape.second = gpu_addr;
         }
         ++images_created;
->>>>>>> eglantine/nx2
     }
 
     if (!gpu_memory->IsContinuousRange(new_image.gpu_addr, new_image.guest_size_bytes) &&
@@ -4116,7 +3939,6 @@ ImageId TextureCache<P>::JoinImages(const ImageInfo& info, GPUVAddr gpu_addr, DA
         DeleteImage(overlap_id);
     }
 
-<<<<<<< HEAD
     const ImageId predecessor = RenderTargetInheritance()
                                     ? FindPreviousSize(new_info, new_image.gpu_addr)
                                     : ImageId{};
@@ -4140,49 +3962,7 @@ ImageId TextureCache<P>::JoinImages(const ImageInfo& info, GPUVAddr gpu_addr, DA
                                                    return superseded(copy.id);
                                                }),
                                 join_copies_to_do.end());
-        Image& previous = slot_images[predecessor];
-        new_image.flags &= ~ImageFlagBits::CpuModified;
-        TrackImage(new_image, new_image_id);
-        const SubresourceLayers layers{.num_layers = new_info.resources.layers};
-        const ImageCopy copy{
-            .src_subresource = layers,
-            .dst_subresource = layers,
-            .src_offset = {},
-            .dst_offset = {},
-            .extent = {(std::min)(previous.info.size.width, new_info.size.width),
-                       (std::min)(previous.info.size.height, new_info.size.height), 1},
-        };
-        runtime.CopyImage(new_image, previous, std::span<const ImageCopy>{&copy, 1});
-        new_image.flags |= ImageFlagBits::GpuModified;
-        VideoCommon::GpuWrittenPages::Mark(new_image.cpu_addr, new_image.cpu_addr_end - new_image.cpu_addr);
-        new_image.modification_tick = previous.modification_tick;
-        for (const ImageId stale_id : join_superseded_ids) {
-            Image& stale = slot_images[stale_id];
-            if (True(stale.flags & ImageFlagBits::Tracked)) {
-                UntrackImage(stale, stale_id);
-            }
-            NoteImageDeleted(stale, ImageDeleteReason::Superseded);
-            UnregisterImage(stale_id);
-            DeleteImage(stale_id);
-        }
-        if (VideoCore::Perf::DetailedGpuProfileEnabled()) {
-            ++churn_inherited;
-        }
-    } else {
-        // TODO: Only upload what we need
-        RefreshContents(new_image, new_image_id);
     }
-    if (RenderTargetInheritance()) {
-        RetireStaleSizes(new_image);
-    }
-
-    if (can_rescale) {
-        ScaleUp(new_image);
-    } else {
-        ScaleDown(new_image);
-    }
-
-=======
     // A new render target that the clear binding it overwrites whole (every channel, the whole
     // image) needs no upload from guest memory first: Ocarina of Time creates ~4 such targets a
     // frame outdoors, and uploading them was ~15% of the GPU back thread.
@@ -4236,7 +4016,6 @@ ImageId TextureCache<P>::JoinImages(const ImageInfo& info, GPUVAddr gpu_addr, DA
             return false;
         }
     };
->>>>>>> eglantine/nx2
     std::ranges::sort(join_copies_to_do, [this](const JoinCopy& lhs, const JoinCopy& rhs) {
         const ImageBase& lhs_image = slot_images[lhs.id];
         const ImageBase& rhs_image = slot_images[rhs.id];
@@ -4395,7 +4174,40 @@ ImageId TextureCache<P>::JoinImages(const ImageInfo& info, GPUVAddr gpu_addr, DA
         ++stale_upload_skips;
         return true;
     };
-    if (overwritten_by_clear()) {
+    if (predecessor) {
+        // The same render target at another size (dynamic resolution), drawn to or sampled: its
+        // contents live only on the GPU, so the guest memory is stale. Copy them from the previous
+        // size instead of uploading it, and delete that size and the older ones so each target
+        // keeps one image.
+        Image& previous = slot_images[predecessor];
+        new_image.flags &= ~ImageFlagBits::CpuModified;
+        TrackImage(new_image, new_image_id);
+        const SubresourceLayers layers{.num_layers = new_info.resources.layers};
+        const ImageCopy copy{
+            .src_subresource = layers,
+            .dst_subresource = layers,
+            .src_offset = {},
+            .dst_offset = {},
+            .extent = {(std::min)(previous.info.size.width, new_info.size.width),
+                       (std::min)(previous.info.size.height, new_info.size.height), 1},
+        };
+        runtime.CopyImage(new_image, previous, std::span<const ImageCopy>{&copy, 1});
+        new_image.flags |= ImageFlagBits::GpuModified;
+        VideoCommon::GpuWrittenPages::Mark(new_image.cpu_addr, new_image.cpu_addr_end - new_image.cpu_addr);
+        new_image.modification_tick = previous.modification_tick;
+        for (const ImageId stale_id : join_superseded_ids) {
+            Image& stale = slot_images[stale_id];
+            if (True(stale.flags & ImageFlagBits::Tracked)) {
+                UntrackImage(stale, stale_id);
+            }
+            NoteImageDeleted(stale, ImageDeleteReason::Superseded);
+            UnregisterImage(stale_id);
+            DeleteImage(stale_id);
+        }
+        if (VideoCore::Perf::DetailedGpuProfileEnabled()) {
+            ++churn_inherited;
+        }
+    } else if (overwritten_by_clear()) {
         // Stays CpuModified: UpdateRenderTargets' PrepareImage drops the upload only when
         // IsFullClear agrees the clear covers the whole image, and uploads it otherwise.
         runtime.TransitionImageLayout(new_image);
@@ -4409,6 +4221,9 @@ ImageId TextureCache<P>::JoinImages(const ImageInfo& info, GPUVAddr gpu_addr, DA
     } else {
         // TODO: Only upload what we need
         RefreshContents(new_image, new_image_id);
+    }
+    if (RenderTargetInheritance()) {
+        RetireStaleSizes(new_image);
     }
 
     if (can_rescale) {
@@ -5184,7 +4999,15 @@ ImageViewId TextureCache<P>::FindOrEmplaceImageView(ImageId image_id, const Imag
     if (const ImageViewId image_view_id = image.FindView(info); image_view_id) {
         return image_view_id;
     }
-<<<<<<< HEAD
+    if (True(image.flags & ImageFlagBits::Unbacked) &&
+        False(image.flags & ImageFlagBits::SparseLayers)) {
+        // How the game uses an image too large to back (e.g. a sparse virtual texture).
+        LOG_INFO(HW_GPU,
+                 "View of unbacked image {:#x}: type {} format {} levels {}+{} layers {}+{}",
+                 image.gpu_addr, static_cast<u32>(info.type), static_cast<u32>(info.format),
+                 info.range.base.level, info.range.extent.levels, info.range.base.layer,
+                 info.range.extent.layers);
+    }
     VideoCore::Perf::ScopedNsTimer timer{VideoCore::Perf::Counter::TextureCacheViewCreateNs};
     VideoCore::Perf::AddDetailed(VideoCore::Perf::Counter::TextureCacheViewsCreated, 1);
     const bool grows = slot_image_views.full();
@@ -5217,20 +5040,6 @@ ImageViewId TextureCache<P>::FindOrEmplaceImageView(ImageId image_id, const Imag
             VideoCore::Perf::Counter::TextureCacheViewIndexNs};
         image.InsertView(info, image_view_id);
     }
-=======
-    if (True(image.flags & ImageFlagBits::Unbacked) &&
-        False(image.flags & ImageFlagBits::SparseLayers)) {
-        // How the game uses an image too large to back (e.g. a sparse virtual texture).
-        LOG_INFO(HW_GPU,
-                 "View of unbacked image {:#x}: type {} format {} levels {}+{} layers {}+{}",
-                 image.gpu_addr, static_cast<u32>(info.type), static_cast<u32>(info.format),
-                 info.range.base.level, info.range.extent.levels, info.range.base.layer,
-                 info.range.extent.layers);
-    }
-    const ImageViewId image_view_id =
-        slot_image_views.insert(runtime, info, image_id, image, slot_images);
-    image.InsertView(info, image_view_id);
->>>>>>> eglantine/nx2
     return image_view_id;
 }
 
@@ -5240,20 +5049,9 @@ void TextureCache<P>::RegisterImage(ImageId image_id) {
     ASSERT_MSG(False(image.flags & ImageFlagBits::Registered),
                "Trying to register an already registered image");
     image.flags |= ImageFlagBits::Registered;
-<<<<<<< HEAD
     // New overlaps (aliases) and views.
     ++binding_epoch;
-    u64 tentative_size = (std::max)(image.guest_size_bytes, image.unswizzled_size_bytes);
-    if ((IsPixelFormatASTC(image.info.format) &&
-         True(image.flags & ImageFlagBits::AcceleratedUpload)) ||
-        True(image.flags & ImageFlagBits::Converted)) {
-        // What the host image holds: per image, since ASTC arrays may skip recompression.
-        tentative_size = image.converted_size_bytes;
-    }
-    total_used_memory += Common::AlignUp(tentative_size, 1024);
-=======
     total_used_memory += ImageMemoryBytes(slot_images[image_id]);
->>>>>>> eglantine/nx2
     image.lru_index = lru_cache.Insert(image_id, frame_tick);
     image.channel = channel_state->gpu_page_table_index;
 
@@ -5429,7 +5227,6 @@ void TextureCache<P>::UntrackImage(ImageBase& image, ImageId image_id) {
 }
 
 template <class P>
-<<<<<<< HEAD
 void TextureCache<P>::NoteImageCreated(const Image& image) {
     if (!VideoCore::Perf::DetailedGpuProfileEnabled()) {
         return;
@@ -5613,7 +5410,6 @@ u64 TextureCache<P>::HostSizeBytes(const ImageBase& image) const noexcept {
     return Common::AlignUp(bytes, 1024);
 }
 
-template <class P>
 void TextureCache<P>::DeleteImage(ImageId image_id, bool immediate_delete) {
     ImageBase& image = slot_images[image_id];
     if (AliasCapture::Wants(image)) {
@@ -5621,13 +5417,6 @@ void TextureCache<P>::DeleteImage(ImageId image_id, bool immediate_delete) {
                                                     AliasCapture::Describe(image),
                                                     image.aliased_images.size()));
     }
-    if (image.HasScaled()) {
-        total_used_memory -= GetScaledImageSizeBytes(image);
-    }
-    total_used_memory -= HostSizeBytes(image);
-=======
-void TextureCache<P>::DeleteImage(ImageId image_id, bool immediate_delete) {
-    ImageBase& image = slot_images[image_id];
     ++images_deleted;
     // Drop every decode still queued for it, whatever IsDecoding says: an image re-decoded while
     // a decode was in flight has two, and the first to finish clears the flag. A decode left
@@ -5645,7 +5434,6 @@ void TextureCache<P>::DeleteImage(ImageId image_id, bool immediate_delete) {
     total_used_memory -= (std::min)(total_used_memory, ImageMemoryBytes(slot_images[image_id]));
     const u64 freed_bytes = (image.HasScaled() ? GetScaledImageSizeBytes(image) : 0) +
                             ImageMemoryBytes(slot_images[image_id]);
->>>>>>> eglantine/nx2
     const GPUVAddr gpu_addr = image.gpu_addr;
     const auto alloc_it = image_allocs_table.find(gpu_addr);
     if (alloc_it == image_allocs_table.end()) {
@@ -5705,20 +5493,16 @@ void TextureCache<P>::DeleteImage(ImageId image_id, bool immediate_delete) {
         }
         slot_image_views.erase(image_view_id);
     }
-<<<<<<< HEAD
-    if (!immediate_delete) {
-        // Sentenced images live on for a few frames; the backend can return their memory as soon
-        // as the GPU is done with them (dynamic resolution supersedes ~60 MiB of them a frame).
-        if constexpr (requires(Image& sentenced) { sentenced.ReleaseResources(); }) {
-            slot_images[image_id].ReleaseResources();
-        }
-        sentenced_images.Push(std::move(slot_images[image_id]));
-=======
     const bool retained = RetainPendingImageDownloads(image_id, slot_images[image_id],
                                                       uncommitted_downloads, committed_downloads);
     if (retained) {
         LOG_INFO(Render_Vulkan, "Retained image for queued download: id={}", image_id.Value());
     } else if (!immediate_delete) {
+        // Sentenced images live on for a few frames; the backend can return their memory as soon
+        // as the GPU is done with them (dynamic resolution supersedes ~60 MiB of them a frame).
+        if constexpr (requires(Image& sentenced) { sentenced.ReleaseResources(); }) {
+            slot_images[image_id].ReleaseResources();
+        }
         if constexpr (requires { runtime.CurrentTick(); }) {
             gpu_sentenced_images.push_back(
                 {runtime.CurrentTick(), freed_bytes, std::move(slot_images[image_id])});
@@ -5727,7 +5511,6 @@ void TextureCache<P>::DeleteImage(ImageId image_id, bool immediate_delete) {
             sentenced_images.Push(std::move(slot_images[image_id]));
             sentenced_image_bytes[sentenced_image_index] += freed_bytes;
         }
->>>>>>> eglantine/nx2
     }
     slot_images.erase(image_id);
 
@@ -5894,8 +5677,9 @@ void TextureCache<P>::PrepareImage(ImageId image_id, bool is_modification, bool 
             }
         }
     } else {
-<<<<<<< HEAD
-        RefreshContents(image, image_id);
+        if (True(image.flags & ImageFlagBits::CpuModified)) {
+            RefreshContents(image, image_id);
+        }
         if (AliasCapture::Wants(image) && image.info.resources.levels > 1) {
             std::string aliases = "[";
             for (const AliasedImage& aliased : image.aliased_images) {
@@ -5907,13 +5691,7 @@ void TextureCache<P>::PrepareImage(ImageId image_id, bool is_modification, bool 
                                            AliasCapture::Describe(image), is_modification,
                                            aliases));
         }
-        if (!image.aliased_images.empty()) {
-=======
-        if (True(image.flags & ImageFlagBits::CpuModified)) {
-            RefreshContents(image, image_id);
-        }
         if (True(image.flags & ImageFlagBits::Alias) && !image.aliased_images.empty()) {
->>>>>>> eglantine/nx2
             SynchronizeAliases(image_id);
         }
     }
